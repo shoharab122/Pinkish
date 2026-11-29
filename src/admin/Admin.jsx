@@ -315,7 +315,9 @@ function Shell({ user }) {
   const unread = useMemo(() => notes.filter(n => !n.read).length, [notes]), title = NAV.find(n => n[0] === tab)?.[1] || 'Overview'
   const nm = user.user_metadata?.full_name || (user.email || 'admin').split('@')[0]
   // same object while nothing in it changes, so the memoised tab screens skip redraws (new notifications, the bell…)
-  const p = useMemo(() => ({ d, reload: load, say, go, focus, clearFocus, openOrder, openReturn, openPickups }), [d, load, say, go, focus, clearFocus, openOrder, openReturn, openPickups])
+  // update one row on screen right away (no full reload of all 12 lists after a single change)
+  const setRow = useCallback((k, row, idk = 'id') => setD(x => ({ ...x, [k]: (x[k] || []).map(r => r[idk] === row[idk] ? { ...r, ...row } : r) })), [])
+  const p = useMemo(() => ({ d, reload: load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow }), [d, load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow])
   return <div className="adm"><div className="shell"><nav className="sb" aria-label="Admin sections"><div className="brand"><span className="bm"><img src="/logo-mark.webp?v=2" width="26" height="22" alt="" decoding="async" /></span><span className="bp">Pink</span><span className="bi">ish</span></div>
     <div className="me"><span className="mav" aria-hidden="true">{ini(nm)}</span><b>{nm}</b><small>Store admin</small></div>
     <div className="nv">{NAV.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><span className="ic" aria-hidden="true"><Ic n={k === 'notify' ? 'bell' : k} /></span><span className="lb">{l}</span>{k === 'orders' && pend > 0 && <em>{pend}</em>}{k === 'shops' && pshop > 0 && <em>{pshop}</em>}{k === 'returns' && pret > 0 && <em>{pret}</em>}{k === 'riders' && pridr + fdl > 0 && <em>{pridr + fdl}</em>}</button>)}</div>
@@ -869,7 +871,32 @@ function SellerOps({ ops, say, reload, hoErr }) {
   </section>
 }
 
-function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, ops = OPS0 }, reload, say }) {
+// Why a merchant status change failed, in words an admin can act on
+const shopErr = m => {
+  m = String(m || '')
+  if (/phone|whatsapp|link|contact/i.test(m)) return 'The database refused: this shop\'s name or description contains a phone number, WhatsApp or a link. Ask the merchant to remove it and resubmit, then verify.'
+  if (/permission denied|row-level|not allowed|only pinkish admins/i.test(m)) return 'This admin account is not allowed to change merchants yet. Run supabase-fix-merchant-approval.sql in the Supabase SQL editor, then try again.'
+  if (/check constraint|invalid input value for enum/i.test(m)) return 'The shops table does not accept this status. Run supabase-fix-merchant-approval.sql, then try again.'
+  if (/jwt|sign in again|not authenticated/i.test(m)) return 'Your admin session expired. Log out and log in again.'
+  if (/failed to fetch|network|load failed|abort/i.test(m)) return 'No internet connection. Check your connection and try again.'
+  return m || 'Could not save. Please try again.'
+}
+const NOFN = /could not find the function|does not exist|schema cache/i
+// Approve / reject / suspend through the secure database function (supabase-fix-merchant-approval.sql).
+// Falls back to a direct update while that file has not been run yet.
+async function saveShopStatus(s, status, reason) {
+  const r = await sb.rpc('admin_set_shop_status', { p_shop: s.id, p_status: status, p_reason: reason || null })
+  if (!r.error) return { row: r.data || { id: s.id, status } }
+  if (!NOFN.test(r.error.message) || /column/i.test(r.error.message)) return { error: r.error.message }
+  const patch = { status, reject_reason: status === 'rejected' ? reason : null, ...(status === 'approved' ? { verified_at: s.verified_at || new Date().toISOString() } : {}) }
+  let q = await sb.from('shops').update(patch).eq('id', s.id).select()
+  if (q.error && /column/i.test(q.error.message)) q = await sb.from('shops').update(status === 'rejected' ? { status, reject_reason: reason } : { status }).eq('id', s.id).select()
+  if (q.error) return { error: q.error.message }
+  if (!q.data?.length) return { error: 'permission denied' } // row-level security silently skipped the row
+  return { row: q.data[0] }
+}
+
+function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, ops = OPS0 }, reload, say, setRow }) {
   const [f, setF] = useState(() => shops.some(s => s.status === 'pending') ? 'pending' : ''), [q, setQ] = useState(''), [sel, setSel] = useState(null), [busy, setBusy] = useState(false), [rej, setRej] = useState(null), [doc, setDoc] = useState(null), bz = useRef(false)
   const dq = useDeferredValue(q)
   useEffect(() => { setRej(null); setDoc(null) }, [sel])
@@ -887,13 +914,14 @@ function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, op
   const setStatus = useCallback(async (s, status, reason) => {
     if (bz.current) return
     bz.current = true; setBusy(true)
-    const patch = status === 'rejected' ? { status, reject_reason: reason } : { status }
-    const { data, error } = await sb.from('shops').update(patch).eq('id', s.id).select()
+    let res
+    try { res = await saveShopStatus(s, status, reason) } catch (e) { res = { error: e?.message } }
     bz.current = false; setBusy(false)
-    if (error) return say(error.message)
-    if (!data?.length) return say('Not saved. Run supabasesellers.sql first and make sure this account is an admin.')
-    say(`${s.name} → ${SHOP_LBL[status]}`); setRej(null); reload()
-  }, [reload, say])
+    if (res.error) return say(shopErr(res.error))
+    setRow?.('shops', { ...res.row, id: s.id, status }) // the card moves to its new tab at once
+    say(`${s.name} → ${SHOP_LBL[status]}`); setRej(null)
+    reload() // quiet background refresh (counts, other tabs)
+  }, [reload, say, setRow])
   const verify = useCallback(s => setStatus(s, 'approved'), [setStatus])
   const open = useCallback(id => setSel(id), [])
   const cur = sel && shops.find(s => s.id === sel)
