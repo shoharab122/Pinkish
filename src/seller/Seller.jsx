@@ -236,7 +236,17 @@ function ShopForm({ user, shop, onDone }) {
 }
 
 function Waiting({ shop, onRefresh }) {
-  useEffect(() => { if (shop.status !== 'pending') return; const t = setInterval(() => { if (!document.hidden) onRefresh() }, 15000); return () => clearInterval(t) }, [shop.status, onRefresh])
+  const refresh = useRef(onRefresh); refresh.current = onRefresh
+  useEffect(() => {
+    if (shop.status !== 'pending' && shop.status !== 'suspended') return
+    // live: the moment an admin verifies the shop, the dashboard opens (the timer below is only a fallback)
+    let ch
+    try { ch = supabase?.channel('my-shop-' + shop.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'shops', filter: 'id=eq.' + shop.id }, () => refresh.current()).subscribe() } catch { /* realtime unavailable */ }
+    const t = setInterval(() => { if (!document.hidden && navigator.onLine !== false) refresh.current() }, 20000)
+    const vis = () => { if (!document.hidden) refresh.current() }
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); try { ch && supabase.removeChannel(ch) } catch { /* closed */ } }
+  }, [shop.status, shop.id])
   const sus = shop.status === 'suspended'
   return (
     <div className="sl-wrap"><div style={{ maxWidth: 520, margin: '20px auto 0' }}><Steps at={2} /></div><div className="sl-card" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center' }}>
