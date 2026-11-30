@@ -1946,25 +1946,50 @@ export default function App() {
   const googleGate = () => { try { sessionStorage.setItem('pk_after', gate === 'checkout' ? 'checkout' : '') } catch { /* storage unavailable */ } setGate(null); api.signInWithGoogle().catch(e => say(e?.message || 'Google login failed')) }
   const closeAuth = () => { pending.current = null; setMode('login'); if (depth.current > 0) back(); else tab('home') }
 
-  const busyL = useRef(false), againL = useRef(null), sigs = useRef({ c: '', p: '', s: '' })
+  const busyL = useRef(false), againL = useRef(null), sigs = useRef({ c: '', p: '', s: '' }), shopTry = useRef(0)
+  // Seller names: a complete list (public_shops) replaces what we have; a partial one is only added.
+  // Nothing ever wipes a name the screen already shows, so a product never falls back to "Marketplace seller"
+  // because of a slow network, a timeout or row-level security on an older setup.
+  const mergeShops = useCallback(sh => {
+    if (!sh) return
+    setShops(prev => {
+      const next = sh.complete ? { ...sh } : { ...prev, ...sh }
+      const sg = JSON.stringify(next)
+      if (sigs.current.s === sg) return prev
+      sigs.current.s = sg; idle(() => writeLS('pk_s', next))
+      return next
+    })
+  }, [])
   // only = 'p' reloads just the products (cheap); anything else reloads everything.
   // Never runs two loads at once, and skips the re-render when the data did not change.
   const load = useCallback(async only => {
     if (busyL.current) { againL.current = againL.current === 'all' || only !== 'p' ? 'all' : 'p'; return }
     busyL.current = true
     try {
+      if (only !== 'p') shopTry.current = Date.now()
       const [c, p, sh] = await Promise.all([only === 'p' ? null : safe(() => api.getCategories()), safe(() => api.getProducts()), only === 'p' ? null : safe(() => api.getShops())])
       const put = (k, v, set, sg, store) => { if (!v) return; if (sigs.current[k] !== sg) { sigs.current[k] = sg; set(v); idle(() => writeLS(store, v)) } }
       put('c', c, setCats, c && JSON.stringify(c), 'pk_c')
       put('p', p, setProds, p && p.map(x => [x.id, x.name, x.price, x.old_price, x.deal_ends_at, x.stock, x.is_active, x.image_url, x.tag, x.brand, x.rating, x.reviews, x.category_id, x.shop_id, JSON.stringify(x.variants), JSON.stringify(x.features), (x.images || []).join(',')].join('|')).join('~'), 'pk_p')
-      put('s', sh, setShops, sh && JSON.stringify(sh), 'pk_s')
+      mergeShops(sh)
       if (!c && !p && only !== 'p') say('Could not load products. Check your connection.')
     } finally { busyL.current = false; setLoading(false) }
     const next = againL.current; againL.current = null
     if (next) load(next === 'p' ? 'p' : undefined)
-  }, [say])
+  }, [say, mergeShops])
 
   useEffect(() => { load() }, [load])
+  // A product whose shop we do not know yet (new seller approved, a products-only refresh, or the shop list
+  // failed on a weak signal): fetch the shop list again, at most once every 20 seconds.
+  useEffect(() => {
+    if (!api.supabase || !prods.some(p => p.shop_id && !shops[p.shop_id])) return
+    const t = setTimeout(() => {
+      if (document.hidden || navigator.onLine === false) return
+      shopTry.current = Date.now()
+      safe(() => api.getShops()).then(mergeShops)
+    }, Math.max(0, 20000 - (Date.now() - shopTry.current)))
+    return () => clearTimeout(t)
+  }, [prods, shops, mergeShops])
   // delivery prices + rider rules (Admin → Promotions). Refreshed when the app comes back to the front.
   useEffect(() => {
     const run = () => { if (!document.hidden) api.getDeliveryCfg().then(v => { if (v) setDcfg(setDeliveryCfg(v)) }) }
