@@ -284,28 +284,46 @@ export async function placeBkashOrder(o) {
 }
 // Public shop info for the storefront (name, logo, cover, city only; never phone, NID or documents).
 // Sellers cannot be contacted directly: every order goes through Pinkish and our riders.
-// Order of sources:
-//   1. public_shops() RPC (security definer, see supabase-public-shops.sql): works for guests and every customer.
-//   2. shops_public view, 3. shops table: older setups.
-// An EMPTY answer is not trusted: row-level security on `shops` silently returns [] to visitors who do not own
-// the shop, which used to stop the search here and leave every product showing "Marketplace seller".
+//
+// → { [shopId]: shop } with a hidden `complete` flag, or null when nothing reliable came back.
+//   complete = true : the full list from public_shops() (supabase-public-shops-v2.sql). Same answer for
+//                     guests, customers, sellers and admins, so the screen can replace its list with it.
+//   complete = false: an older setup read the tables directly. Row-level security hides shops the visitor
+//                     does not own, so the answer may be partial: the screen must ADD it to what it has.
+//   null            : network error / timeout. The screen keeps the names it already shows.
+// An empty or partial answer must never wipe names the screen already has; that is what used to turn
+// sellers into "Marketplace seller" for some visitors and some page loads.
+const NOT_INSTALLED = /does not exist|schema cache|could not find the function/i
+const shopMap = (rows, complete) => {
+  const m = {}
+  for (const x of Array.isArray(rows) ? rows : []) if (x && x.id && x.name) m[x.id] = { id: x.id, name: x.name, logo_url: x.logo_url || null, cover_url: x.cover_url || null, slug: x.slug || null, city: x.city || null }
+  Object.defineProperty(m, 'complete', { value: complete, enumerable: false })
+  return m
+}
 export async function getShops() {
   if (!supabase) return null
-  const map = rows => Object.fromEntries((rows || []).filter(x => x && x.id).map(x => [x.id, x]))
-  let empty = null
-  try {
-    const { data, error } = await supabase.rpc('public_shops')
-    if (!error && Array.isArray(data)) { if (data.length) return map(data); empty = {} }
-  } catch { /* not installed yet: try the older sources */ }
-  // cover_url is optional: if the column is not added yet, fall back to the original columns.
-  for (const cols of ['id,name,logo_url,cover_url,slug,city', 'id,name,logo_url,slug,city'])
-    for (const [t, q] of [['shops_public', s => s], ['shops', s => s.eq('status', 'approved')]]) {
+  // 1. public_shops(): tried twice, because a weak mobile signal is the usual reason it fails
+  for (let a = 0; a < 2; a++) {
+    try {
+      const { data, error } = await supabase.rpc('public_shops')
+      if (!error && Array.isArray(data)) return shopMap(data, true)
+      if (error && NOT_INSTALLED.test(String(error.message))) break // older setup: use the tables below
+    } catch { /* network: retry once */ }
+    if (a === 0) await new Promise(r => setTimeout(r, 800))
+    else return null // installed but unreachable right now: keep what the screen shows
+  }
+  // 2. older setups only (run supabase-public-shops-v2.sql to stop needing this): merge every source
+  const all = {}
+  for (const t of ['shops_public', 'shops'])
+    for (const cols of ['id,name,logo_url,cover_url,slug,city', 'id,name,logo_url,slug,city']) {
       try {
-        const { data, error } = await q(supabase.from(t).select(cols))
-        if (!error && Array.isArray(data)) { if (data.length) return map(data); empty = {} }
+        let q = supabase.from(t).select(cols)
+        if (t === 'shops') q = q.eq('status', 'approved')
+        const { data, error } = await q
+        if (!error && Array.isArray(data)) { Object.assign(all, shopMap(data, false)); break }
       } catch { /* try the next source */ }
     }
-  return empty // {} only when every source answered and there really are no approved shops
+  return Object.keys(all).length ? shopMap(Object.values(all), false) : null
 }
 // ---------------- Marketplace features (deals, best sellers, notifications, follow, Q&A) ----------------
 // A deal is "live" only while deal_ends_at is in the future. The server (pg_cron) puts the price back afterwards.
