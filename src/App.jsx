@@ -3101,13 +3101,14 @@ html .app .scr.hm2 .hstick::before{background:#fff;border-bottom:1px solid #f6ee
 .hm2 .sec a{color:#9a918a;font-weight:500;font-size:13px}
 .hm2 .rail .sec{margin-top:22px}
 /* every category, two swipeable rows */
-.hc-grid{display:grid;grid-auto-flow:column;grid-template-rows:auto;grid-auto-columns:calc((100% - 40px)/5);gap:14px 10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.hcat .sec{font-size:15px;margin:16px 2px 10px}.hcat .sec a{font-size:12.5px}
+.hc-grid{display:grid;grid-auto-flow:column;grid-template-rows:auto;grid-auto-columns:calc((100% - 40px)/5.5);gap:12px 8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x proximity;contain:layout paint}
 .hc-grid.two{grid-template-rows:auto auto}
 .hc-grid::-webkit-scrollbar{display:none}
-.hc{display:grid;justify-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer;font:inherit;min-width:0;scroll-snap-align:start}
-.hc span{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:#fff6f0;border:1px solid #ffe8dc;color:#f05722;font-size:24px;transition:transform .3s var(--spring),background .2s}
-.hc span img,.hc span svg{width:28px;height:28px;object-fit:contain}
-.hc b{font-size:11.5px;font-weight:500;color:#3d3632;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc{display:grid;justify-items:center;align-content:start;gap:5px;background:none;border:0;padding:0;cursor:pointer;font:inherit;min-width:0;scroll-snap-align:start;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hc span{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:#fff6f0;border:1px solid #ffe8dc;color:#f05722;font-size:20px;transition:transform .3s var(--spring),background .2s}
+.hc span img,.hc span svg{width:22px;height:22px;object-fit:contain}
+.hc b{font-size:10.5px;line-height:1.2;font-weight:500;color:#3d3632;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.1px}
 .hc:active span{transform:scale(.9);background:#ffe9dc}
 /* trust strip */
 .htr{display:flex;justify-content:space-between;gap:6px;margin:16px 0 4px;padding:10px 12px;border-radius:14px;background:#fff6f0;border:1px solid #ffeadf}
@@ -3188,12 +3189,12 @@ html .app .scr.hm2 .hstick::before{background:#fff;border-bottom:1px solid #f6ee
  .nav.lq .nv-blob::before,.nav.lq .nv-blob.on::before{inset:auto;left:50%;top:50%;width:48px;height:38px;transform:translate(-50%,-50%);border-radius:14px;background:#fff0e6;box-shadow:none}
  .nav em,.nav .on em{top:2px;right:calc(50% - 26px);z-index:2;background:#ff5a5f;color:#fff;box-shadow:0 0 0 2px #fff}
 }
-@media(max-width:360px){.hq-b span{width:44px;height:44px;border-radius:15px}.hq-b b{font-size:10.5px}.hst-c{padding:10px;gap:8px}.hst-c i{width:32px;height:32px}.htr span{font-size:10px}.hc span{width:50px;height:50px}}
+@media(max-width:360px){.hq-b span{width:44px;height:44px;border-radius:15px}.hq-b b{font-size:10.5px}.hst-c{padding:10px;gap:8px}.hst-c i{width:32px;height:32px}.htr span{font-size:10px}.hc span{width:42px;height:42px;border-radius:14px}.hc span img,.hc span svg{width:20px;height:20px}.hc b{font-size:10px}.hc-grid{grid-auto-columns:calc((100% - 32px)/5.3);gap:10px 6px}}
 @media(min-width:900px){
  .scr.hm2{background:none}
  .hq{grid-template-columns:repeat(5,minmax(0,112px));justify-content:start;gap:18px}
  .hst,.spot,.htr{max-width:640px}
- .hc-grid{grid-auto-columns:96px}
+ .hc-grid{grid-auto-columns:76px}
 }
 @media(prefers-reduced-motion:reduce){.hq-b span,.hs span,.hc span,.spot-c,.spot-t button,.hst-c{transition:none}}
 /* ================= Profile v2 (clean list layout) ================= */
@@ -3463,9 +3464,10 @@ html.lite .os-ride,html.lite .os-sp path,html.lite .os-fl,html.lite .sp2>i{anima
 .hm-hero{min-width:0}
 .hm-hero>*{margin-bottom:0}
 @media(min-width:700px){
- .hc-grid,.hc-grid.two{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(var(--ct,5),minmax(0,1fr));grid-auto-columns:auto;overflow:visible;scroll-snap-type:none}
+ .hc-grid,.hc-grid.two{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,76px);justify-content:start;grid-auto-columns:auto;gap:14px 10px;overflow:visible;scroll-snap-type:none;margin:0}
+ .hc span{width:50px;height:50px;border-radius:16px}.hc span img,.hc span svg{width:24px;height:24px}.hc b{font-size:11px}
 }
-@media(min-width:1000px){.hc-grid,.hc-grid.two{grid-template-columns:repeat(var(--cd,8),minmax(0,1fr))}}
+@media(hover:hover){.hc:hover span{background:#ffeee4;transform:translateY(-2px)}}
 @media(max-width:340px){.pf2-seg button{font-size:11.5px}.pf2-stats b{font-size:16px}}
 /* small phones: two columns that can shrink, never wider than the screen */
 .grid>*,.rail-s>*{min-width:0}
@@ -3540,9 +3542,9 @@ html.lite .w2 *,html.lite .w2>*{animation:none!important}
 .hm-loc .hl-t b{display:flex;align-items:center;gap:4px;min-width:0;font-size:15.5px;font-weight:700;color:#1f1b18}
 .hm-loc .hl-t b span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hm-loc .hl-t b i{font-style:normal;color:#f05722;font-size:14px;flex:none;transform:translateY(-2px)}
-.hm-hl{margin:14px 2px 12px;font-size:25px;line-height:1.18;font-weight:800;letter-spacing:-.4px;color:#1f1b18}
-.hm-hl em{font-style:normal;color:#d9480f}
-@media(max-width:360px){.hm-hl{font-size:22px}.hm-loc .hl-t b{font-size:14.5px}}
+.hm-hl{margin:12px 2px 10px;font-size:20px;line-height:1.2;font-weight:800;letter-spacing:-.3px;color:#1f1b18;overflow-wrap:anywhere}
+.hm-hl em{font-style:normal;font-weight:700;color:#d9480f}
+@media(max-width:360px){.hm-hl{font-size:18px}.hm-loc .hl-t b{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){.hm-loc .hl-pin::after{animation:none}}
 /* ---------- home header v3 (phones first) ----------
    1. .hm-bar  : location + bell + cart, pinned at the very top
@@ -3560,7 +3562,7 @@ html.lite .w2 *,html.lite .w2>*{animation:none!important}
 html .app .scr.hm2 .hstick::before{inset:-1px 0 -4px;opacity:0;animation:none;transition:opacity .18s ease}
 .scr.hm2.scd .hm-bar::before,html .app .scr.hm2.scd .hstick::before{opacity:1}
 /* greeting: sized to the screen, fades as it slides under the bar where the browser supports it */
-.scr.hm2 .hm-hl{position:relative;z-index:1;margin:6px 2px 12px;font-size:clamp(22px,6.6vw,30px);line-height:1.16;letter-spacing:-.5px;text-wrap:balance}
+.scr.hm2 .hm-hl{position:relative;z-index:1;margin:4px 2px 10px;font-size:clamp(18px,5vw,22px);line-height:1.2;letter-spacing:-.3px;text-wrap:balance}
 @supports (animation-timeline:scroll()){
   .scr.hm2 .hm-hl{animation:hmHlOut linear both;animation-timeline:scroll(nearest block);animation-range:0 70px}
   @keyframes hmHlOut{to{opacity:0;transform:translateY(-8px)}}
@@ -3575,7 +3577,7 @@ html .app .scr.hm2 .hstick::before{inset:-1px 0 -4px;opacity:0;animation:none;tr
   .hm2 .topbar .ib{width:40px;height:40px}
   .scr.hm2 .hstick .search{min-height:48px;border-radius:14px}
 }
-@media(max-width:360px){.scr.hm2 .hm-hl{font-size:21px;margin-bottom:10px}.hm-loc .hl-pin{width:36px;height:36px}}
+@media(max-width:360px){.scr.hm2 .hm-hl{font-size:17px;margin-bottom:8px}.hm-loc .hl-pin{width:36px;height:36px}}
 @media(min-width:900px){.scr.hm2 .hm-hl{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.scr.hm2 .hm-hl{animation:none}.hm-bar::before,html .app .scr.hm2 .hstick::before{transition:none}}
 html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
