@@ -11,6 +11,7 @@ const CSP = [
   "img-src 'self' data: blob: https://*.supabase.co https://*.tile.openstreetmap.org",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
   "frame-src https://maps.google.com https://www.google.com",
+  "manifest-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -26,13 +27,22 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=()',
 }
 
+// Domains the live site answers on. A leading dot means "this domain and all its subdomains"
+// (".everymarkt.com" covers everymarkt.com and www.everymarkt.com).
+// Change ".everymarkt.com" if your new domain is different (e.g. ".everymarkt.shop").
+// Never use `true` here: it accepts any domain, which allows DNS-rebinding tricks.
+const ALLOWED_HOSTS = [
+  '.everymarkt.com', // new name
+  '.evermarkt.com',  // previous name: harmless to keep
+  '.pinkish.shop',   // old domain: keep it until it redirects to the new one
+  '.onrender.com',   // your Render address (render.yaml), also used for testing
+]
+
 export default defineConfig({
   plugins: [react()],
   preview: {
     headers: SECURITY_HEADERS,
-    // Only answer requests for your own domain (was `true` = any domain, which allows DNS-rebinding tricks).
-    // If you also open the site through your host's own address (e.g. something.up.railway.app), add it here.
-    allowedHosts: ['pinkish.shop', 'www.pinkish.shop'],
+    allowedHosts: ALLOWED_HOSTS,
   },
   build: { sourcemap: false }, // do not publish your original source code
 })

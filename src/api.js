@@ -283,7 +283,7 @@ export async function placeBkashOrder(o) {
   return data
 }
 // Public shop info for the storefront (name, logo, cover, city only; never phone, NID or documents).
-// Sellers cannot be contacted directly: every order goes through Pinkish and our riders.
+// Sellers cannot be contacted directly: every order goes through Everymarkt and our riders.
 //
 // → { [shopId]: shop } with a hidden `complete` flag, or null when nothing reliable came back.
 //   complete = true : the full list from public_shops() (supabase-public-shops-v2.sql). Same answer for

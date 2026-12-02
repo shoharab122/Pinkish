@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { HUB, RIDER_KM } from './zone.js'
 
 // =====================================================================
-// Live maps for every Pinkish app (store, admin, rider, seller).
+// Live maps for every Everymarkt app (store, admin, rider, seller).
 // Leaflet + OpenStreetMap, loaded once from a CDN (no npm install, no API key).
 // Markers move smoothly to their new position instead of jumping.
 // =====================================================================
@@ -22,33 +22,33 @@ export const TILE = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const TILE_ATTR = '© OpenStreetMap'
 
 const CSS = `
-.lm{position:relative;border-radius:20px;overflow:hidden;background:#ece4f7;border:1px solid #eadcf3;isolation:isolate}
+.lm{position:relative;border-radius:20px;overflow:hidden;background:#f7ebe4;border:1px solid #f3e4dc;isolation:isolate}
 .lm-map{position:absolute;inset:0;z-index:1}
-.lm .leaflet-container{font:inherit;background:#ece4f7}
+.lm .leaflet-container{font:inherit;background:#f7ebe4}
 .lm .leaflet-control-attribution{font-size:9px!important;background:#ffffffcc!important}
 .lm .leaflet-control-zoom{display:none}
-.lm-ph{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center;padding:16px;color:#8b8197;font-size:13px}
-.lm-tap{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:4px;color:#4a1668;font-weight:700;background:linear-gradient(135deg,#f6e9fb,#fde7f0)}
-.lm-tap small{font-weight:500;color:#8b8197}
-.lm-btn{all:unset;cursor:pointer;position:absolute;right:10px;bottom:10px;z-index:500;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#4a1668;box-shadow:0 6px 16px #4a166844}
+.lm-ph{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center;padding:16px;color:#8a817a;font-size:13px}
+.lm-tap{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:4px;color:#c2410c;font-weight:700;background:linear-gradient(135deg,#fbf0e9,#fdefe7)}
+.lm-tap small{font-weight:500;color:#8a817a}
+.lm-btn{all:unset;cursor:pointer;position:absolute;right:10px;bottom:10px;z-index:500;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#c2410c;box-shadow:0 6px 16px #c2410c44}
 .lm-btn:active{transform:scale(.92)}
-.lm-chip{position:absolute;left:10px;top:10px;z-index:500;max-width:calc(100% - 20px);display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:#fffffff2;color:#4a1668;font-size:12px;font-weight:700;box-shadow:0 6px 16px #4a166826;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lm-chip{position:absolute;left:10px;top:10px;z-index:500;max-width:calc(100% - 20px);display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:#fffffff2;color:#c2410c;font-size:12px;font-weight:700;box-shadow:0 6px 16px #c2410c26;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lm-chip i{width:8px;height:8px;border-radius:50%;background:#1f8a54;flex:none;box-shadow:0 0 0 0 #1f8a5488;animation:lmPulse 1.6s infinite}
 .lm-chip.old i{background:#b86e00;animation:none}
-.lm-ic{display:grid;place-items:center;border-radius:50%;color:#fff;border:2.5px solid #fff;box-shadow:0 6px 14px #4a166866;font:700 12px/1 system-ui,sans-serif}
+.lm-ic{display:grid;place-items:center;border-radius:50%;color:#fff;border:2.5px solid #fff;box-shadow:0 6px 14px #c2410c66;font:700 12px/1 system-ui,sans-serif}
 .lm-ic svg{display:block}
-.lm-rider{width:38px;height:38px;background:linear-gradient(135deg,#8e2a8c,#e0457b);position:relative}
-.lm-rider::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:2px solid #e0457b88;animation:lmRing 1.8s ease-out infinite}
-.lm-rider.off{background:#9a8fa8}.lm-rider.off::after{display:none}
-.lm-home{width:34px;height:34px;background:#4a1668}
+.lm-rider{width:38px;height:38px;background:linear-gradient(135deg,#d9480f,#f05722);position:relative}
+.lm-rider::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:2px solid #f0572288;animation:lmRing 1.8s ease-out infinite}
+.lm-rider.off{background:#a8998f}.lm-rider.off::after{display:none}
+.lm-home{width:34px;height:34px;background:#c2410c}
 .lm-shop{width:32px;height:32px;background:#e69500}
-.lm-hub{width:34px;height:34px;background:#2d0b4a}
+.lm-hub{width:34px;height:34px;background:#7c2d12}
 .lm-dest{width:26px;height:26px;background:#2757b3;font-size:10px}
-.lm-tip{font:600 12px/1.3 system-ui,sans-serif;color:#2a1a3a}
+.lm-tip{font:600 12px/1.3 system-ui,sans-serif;color:#1f1b18}
 @keyframes lmRing{from{transform:scale(.7);opacity:1}to{transform:scale(1.5);opacity:0}}
 @keyframes lmPulse{to{box-shadow:0 0 0 7px #1f8a5400}}
 @media(prefers-reduced-motion:reduce){.lm-rider::after,.lm-chip i{animation:none}}
-.lm-pin{position:absolute;left:50%;top:50%;width:40px;height:50px;margin:-50px 0 0 -20px;z-index:500;pointer-events:none;filter:drop-shadow(0 8px 6px #4a166855);transition:transform .2s}
+.lm-pin{position:absolute;left:50%;top:50%;width:40px;height:50px;margin:-50px 0 0 -20px;z-index:500;pointer-events:none;filter:drop-shadow(0 8px 6px #c2410c55);transition:transform .2s}
 .lm.mv .lm-pin{transform:translateY(-8px)}
 `
 const injectCss = () => { if (typeof document === 'undefined' || document.getElementById('lm-css')) return; const s = document.createElement('style'); s.id = 'lm-css'; s.textContent = CSS; document.head.appendChild(s) }
@@ -81,7 +81,7 @@ function glide(mk, to) {
 
 /**
  * markers: [{ id, lat, lng, kind: 'rider'|'home'|'shop'|'hub'|'dest', label, text, off }]
- * zone: true → draws the 4 km Pinkish rider zone around the hub
+ * zone: true → draws the 4 km Everymarkt rider zone around the hub
  * follow: marker id kept in view while it moves
  * chip: { text, old } small live label in the corner
  * lazy: on slow / data-saver connections the map loads only after a tap
@@ -110,7 +110,7 @@ export function LiveMap({ markers = [], zone = false, follow, chip, height = 240
   // the 4 km rider zone
   useEffect(() => {
     const m = map.current, L = window.L; if (!ok || !m || !L) return
-    if (zone && !circle.current) circle.current = L.circle([HUB.lat, HUB.lng], { radius: RIDER_KM * 1000, color: '#e0457b', weight: 2, dashArray: '6 6', fillColor: '#e0457b', fillOpacity: 0.06, interactive: false }).addTo(m)
+    if (zone && !circle.current) circle.current = L.circle([HUB.lat, HUB.lng], { radius: RIDER_KM * 1000, color: '#f05722', weight: 2, dashArray: '6 6', fillColor: '#f05722', fillOpacity: 0.06, interactive: false }).addTo(m)
     if (!zone && circle.current) { circle.current.remove(); circle.current = null }
   }, [ok, zone])
 
@@ -160,7 +160,7 @@ export function PinPicker({ value, onChange, height = 260, zone = true }) {
       if (dead || !el.current) return
       const has = valid(value), m = L.map(el.current, { zoomControl: false, center: has ? [+value.lat, +value.lng] : [HUB.lat, HUB.lng], zoom: has ? 17 : 13 })
       L.tileLayer(TILE, { maxZoom: 19, attribution: TILE_ATTR }).addTo(m)
-      if (zone) L.circle([HUB.lat, HUB.lng], { radius: RIDER_KM * 1000, color: '#e0457b', weight: 2, dashArray: '6 6', fillOpacity: 0.05, interactive: false }).addTo(m)
+      if (zone) L.circle([HUB.lat, HUB.lng], { radius: RIDER_KM * 1000, color: '#f05722', weight: 2, dashArray: '6 6', fillOpacity: 0.05, interactive: false }).addTo(m)
       m.on('movestart', () => setMv(true))
       m.on('moveend', () => { setMv(false); const c = m.getCenter(); cb.current?.({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) }) })
       map.current = m; setOk(true); setTimeout(() => !dead && m.invalidateSize(), 200)
@@ -172,7 +172,7 @@ export function PinPicker({ value, onChange, height = 260, zone = true }) {
     <div ref={el} className="lm-map" />
     {ok === null && <div className="lm-ph">Loading map…</div>}
     {ok === false && <div className="lm-ph">The map could not load. Check your internet and try again.</div>}
-    {ok && <><span className="lm-chip">{mv ? 'Release to set the pin' : 'Drag the map to move the pin'}</span><svg className="lm-pin" viewBox="0 0 44 54" aria-hidden="true"><path d="M22 52S4 33 4 20a18 18 0 0 1 36 0c0 13-18 32-18 32z" fill="#8e2a8c" stroke="#fff" strokeWidth="2.5" /><circle cx="22" cy="20" r="7" fill="#fff" /></svg></>}
+    {ok && <><span className="lm-chip">{mv ? 'Release to set the pin' : 'Drag the map to move the pin'}</span><svg className="lm-pin" viewBox="0 0 44 54" aria-hidden="true"><path d="M22 52S4 33 4 20a18 18 0 0 1 36 0c0 13-18 32-18 32z" fill="#d9480f" stroke="#fff" strokeWidth="2.5" /><circle cx="22" cy="20" r="7" fill="#fff" /></svg></>}
   </div>
 }
 

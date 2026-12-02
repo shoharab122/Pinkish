@@ -1,6 +1,6 @@
 // =====================================================================
-// Pinkish delivery zones (one place for every app: store, admin, rider, seller)
-//   inner   : within RIDER_KM of the Bahaddarhat hub      → Pinkish rider          ৳40
+// Everymarkt delivery zones (one place for every app: store, admin, rider, seller)
+//   inner   : within RIDER_KM of the Bahaddarhat hub      → Everymarkt rider          ৳40
 //   city    : the rest of Chattogram city                 → Pathao / partner courier ৳60
 //   outside : anywhere else in Bangladesh                 → Pathao / partner courier ৳120
 // The live prices come from site_settings.key = 'delivery' (Admin → Promotions); the numbers below
@@ -58,7 +58,7 @@ export const zoneOf = (lat, lng, cfg = CFG) => {
   return km <= rk ? 'inner' : 'outside'
 }
 export const ZONE = {
-  inner: { name: 'Pinkish rider zone', who: 'Pinkish rider', eta: 'Today or tomorrow', mode: 'pinkish' },
+  inner: { name: 'Everymarkt rider zone', who: 'Everymarkt rider', eta: 'Today or tomorrow', mode: 'pinkish' },
   city: { name: 'Chattogram city', who: 'Pathao / partner courier', eta: '1–2 days', mode: 'courier' },
   outside: { name: 'Outside Chattogram', who: 'Pathao / partner courier', eta: '2–4 days', mode: 'courier' },
   unknown: { name: 'Location not pinned', who: '', eta: '', mode: 'pinkish' },

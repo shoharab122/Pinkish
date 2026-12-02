@@ -14,7 +14,7 @@ const STEPS = ['Placed', 'Processing', 'Out for delivery', 'Delivered']
 const IDLE = 20 * 60 * 1000
 const fmt = d => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 const wa = (p, t) => { const n = (p || '').replace(/\D/g, ''); return 'https://wa.me/' + (n.startsWith('0') ? '88' + n : n) + (t ? '?text=' + encodeURIComponent(t) : '') }
-// Seller handovers: sellers pack, a Pinkish rider collects with the pickup code. Admin controls riders and rules.
+// Seller handovers: sellers pack, an Everymarkt rider collects with the pickup code. Admin controls riders and rules.
 const HO = { new: ['Seller packing', 's0'], packed: ['Ready for pickup', 's1'], picked: ['Picked up', 's3'], cancelled: ['Cancelled', 'bad'] }
 const OPS0 = { mode: 'pickup', hub_address: '', hours: 'Sat–Thu, 10am–6pm', pack_hours: 24, commission: 10, notice: '' }
 const hoOpen = (o, hs) => (o.status || 0) < 2 && o.status !== 4 && (hs || []).some(h => h.status === 'new' || h.status === 'packed')
@@ -115,11 +115,11 @@ const adminOut = () => { try { localStorage.removeItem('adm-notes') } catch { /*
 export default function Admin() {
   const [st, setSt] = useState('loading'), [user, setUser] = useState(null), stRef = useRef('loading'), uidRef = useRef(null)
   useEffect(() => {
-    document.title = 'Pinkish Admin'
+    document.title = 'Everymarkt Admin'
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,nofollow'; document.head.appendChild(m)
     const vp = document.querySelector('meta[name="viewport"]'), old = vp?.content
     if (vp && !/viewport-fit/.test(old)) vp.content = old + ',viewport-fit=cover'
-    const tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#f7effb'; document.head.appendChild(tc)
+    const tc = document.createElement('meta'); tc.name = 'theme-color'; tc.content = '#fbf3ef'; document.head.appendChild(tc)
     document.documentElement.classList.add('adm-on')
     return () => { m.remove(); tc.remove(); if (vp && old != null) vp.content = old; document.documentElement.classList.remove('adm-on') }
   }, [])
@@ -152,7 +152,7 @@ function Login() {
   const [f, setF] = useState({ e: '', p: '' }), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [show, setShow] = useState(false), [caps, setCaps] = useState(false), fails = useRef(0), lock = useRef(0)
   useEffect(() => {
     const t = document.querySelector('meta[name="theme-color"]'), old = t?.content
-    if (t) t.content = '#4a1668'
+    if (t) t.content = '#c2410c'
     return () => { if (t && old != null) t.content = old }
   }, [])
   const go = async e => {
@@ -166,7 +166,7 @@ function Login() {
   const ck = e => setCaps(!!e.getModifierState?.('CapsLock'))
   return <div className="adm"><div className="al">
     <aside className="al-hero">
-      <div className="al-brand"><span className="al-lg"><img className="bmk" src="/logo-mark.webp?v=2" width="30" height="26" alt="" decoding="async" /></span>Pinkish <span>Admin</span></div>
+      <div className="al-brand"><span className="al-lg"><img className="bmk" src="/logo-mark.webp?v=4" width="30" height="30" alt="" decoding="async" /></span>Everymarkt <span>Admin</span></div>
       <h1>Run your store from one place</h1>
       <p>Orders, merchants and your catalogue, all in one private dashboard.</p>
       <ul>
@@ -190,15 +190,15 @@ function Login() {
 
 const first = o => (o.address?.name || 'there').trim().split(/\s+/)[0]
 const WA = [
-  ['Confirm', 'check', o => `Hi ${first(o)}, thank you for shopping with Pinkish! 💗 Your order #${o.order_no} (${taka(o.total)}) is confirmed. We'll pack it with care and keep you updated.`],
+  ['Confirm', 'check', o => `Hi ${first(o)}, thank you for shopping with Everymarkt! 💗 Your order #${o.order_no} (${taka(o.total)}) is confirmed. We'll pack it with care and keep you updated.`],
   ['Payment', 'rev', o => `Hi ${first(o)}, to confirm order #${o.order_no} please send ${taka(o.total)} via bKash and reply with the Transaction ID. Thank you!`],
-  ['On the way', 'truck', o => `Hi ${first(o)}, your Pinkish order #${o.order_no} is out for delivery 🚚 ${o.payment_status === 'paid' ? 'Our rider will call you when nearby.' : 'Please keep ' + taka(o.total) + ' ready. Our rider will call you.'}`],
-  ['Delivered', 'check', o => `Hi ${first(o)}, your order #${o.order_no} has been delivered. Thank you for choosing Pinkish! 💗 We'd love to hear your feedback.`],
+  ['On the way', 'truck', o => `Hi ${first(o)}, your Everymarkt order #${o.order_no} is out for delivery 🚚 ${o.payment_status === 'paid' ? 'Our rider will call you when nearby.' : 'Please keep ' + taka(o.total) + ' ready. Our rider will call you.'}`],
+  ['Delivered', 'check', o => `Hi ${first(o)}, your order #${o.order_no} has been delivered. Thank you for choosing Everymarkt! 💗 We'd love to hear your feedback.`],
   ['Address', 'pin', o => `Hi ${first(o)}, we're about to dispatch order #${o.order_no}. Could you please confirm your delivery address: ${o.address?.address || ''}`]
 ]
 const defTpl = o => { const s = o.status || 0; return o.payment === 'bKash' && o.payment_status !== 'paid' && s === 0 ? 1 : [0, 0, 2, 3][s] }
 const payLabel = o => o.payment_status === 'paid' ? 'Paid' : o.payment_status === 'verifying' ? 'Verifying' : 'Unpaid'
-const invText = o => `🧾 Pinkish invoice #${o.order_no}\n${fmt(o.created_at)}\n\n` + (o.items || []).map(i => `• ${i.name}${i.variant ? ' (' + i.variant + ')' : ''} ×${i.qty} — ${taka(i.price * i.qty)}`).join('\n') + `${o.delivery_fee != null ? `\nDelivery: ${taka(o.delivery_fee)}` : ''}\n\nTotal: ${taka(o.total)}\nPayment: ${o.payment || '—'} (${payLabel(o)})\nThank you! 💗`
+const invText = o => `🧾 Everymarkt invoice #${o.order_no}\n${fmt(o.created_at)}\n\n` + (o.items || []).map(i => `• ${i.name}${i.variant ? ' (' + i.variant + ')' : ''} ×${i.qty} — ${taka(i.price * i.qty)}`).join('\n') + `${o.delivery_fee != null ? `\nDelivery: ${taka(o.delivery_fee)}` : ''}\n\nTotal: ${taka(o.total)}\nPayment: ${o.payment || '—'} (${payLabel(o)})\nThank you! 💗`
 
 function Invoice({ o, onClose }) {
   const its = o.items || [], sub = its.reduce((a, i) => a + i.price * i.qty, 0), fee = o.delivery_fee == null ? null : +o.delivery_fee, disc = Math.max(0, sub + (fee || 0) - o.total), paid = o.payment_status === 'paid', trx = o.payment_ref || o.bkash_trx
@@ -211,12 +211,12 @@ function Invoice({ o, onClose }) {
     <div className="invp-bar"><button className="invp-b" onClick={onClose}>← Back</button><div>{o.address?.phone && <a className="invp-b wa" href={wa(o.address.phone, invText(o))} target="_blank" rel="noopener noreferrer">WhatsApp</a>}<button className="invp-b pr" onClick={() => window.print()}>Print / Save PDF</button></div></div>
     <div className="invp-scroll"><article className="invp-sheet">
       {paid && <span className="stp">PAID</span>}
-      <header className="ih"><div><div className="lk" aria-label="Pinkish"><img className="bmk" src="/logo-mark.webp?v=2" width="44" height="44" alt="" decoding="async" /><span className="wm"><span className="bp">Pink</span><span className="bi">ish</span></span></div><small>The marketplace for her · Chattogram</small></div><div className="it"><h2>INVOICE</h2><b>#{o.order_no}</b></div></header>
+      <header className="ih"><div><div className="lk" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="44" height="44" alt="" decoding="async" /><span className="wm"><span className="bp">Every</span><span className="bi">markt</span></span></div><small>The marketplace for her · Chattogram</small></div><div className="it"><h2>INVOICE</h2><b>#{o.order_no}</b></div></header>
       <div className="im"><div><span>Date</span><b>{fmt(o.created_at)}</b></div><div><span>Order status</span><b>{STEPS[o.status || 0]}</b></div><div><span>Payment method</span><b>{o.payment || '—'}</b></div><div><span>Payment status</span><b className={'bg ' + (paid ? 'ok' : o.payment_status === 'verifying' ? 'w' : '')}>{payLabel(o)}</b></div>{trx && o.payment === 'bKash' && <div><span>bKash TrxID</span><b>{trx}</b></div>}</div>
       <div className="bd"><span className="bl">Bill to</span><p><b>{o.address?.name || 'Customer'}</b></p>{o.address?.phone && <p>{o.address.phone}</p>}<p>{o.address?.address || '—'}</p>{o.address?.note && <p className="nt2">Note: {o.address.note}</p>}</div>
       <table><thead><tr><th>Item</th><th className="r">Qty</th><th className="r">Amount</th></tr></thead><tbody>{its.map((i, ix) => <tr key={i.key || ix}><td>{i.name}<small>{i.variant ? i.variant + ' · ' : ''}{taka(i.price)} each</small></td><td className="r">{i.qty}</td><td className="r">{taka(i.price * i.qty)}</td></tr>)}</tbody></table>
       <div className="tot"><div><span>Subtotal</span><span>{taka(sub)}</span></div>{disc > 0.5 && <div><span>Discount</span><span>−{taka(disc)}</span></div>}{fee != null && <div><span>Delivery</span><span>{taka(fee)}</span></div>}<div className="g"><span>Total</span><span>{taka(o.total)}</span></div></div>
-      <footer className="ft">Thank you for shopping with Pinkish 💗<br />Your order was packed with care.</footer>
+      <footer className="ft">Thank you for shopping with Everymarkt 💗<br />Your order was packed with care.</footer>
     </article></div></div>, document.body)
 }
 
@@ -318,7 +318,7 @@ function Shell({ user }) {
   // update one row on screen right away (no full reload of all 12 lists after a single change)
   const setRow = useCallback((k, row, idk = 'id') => setD(x => ({ ...x, [k]: (x[k] || []).map(r => r[idk] === row[idk] ? { ...r, ...row } : r) })), [])
   const p = useMemo(() => ({ d, reload: load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow }), [d, load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow])
-  return <div className="adm"><div className="shell"><nav className="sb" aria-label="Admin sections"><div className="brand"><span className="bm"><img src="/logo-mark.webp?v=2" width="26" height="22" alt="" decoding="async" /></span><span className="bp">Pink</span><span className="bi">ish</span></div>
+  return <div className="adm"><div className="shell"><nav className="sb" aria-label="Admin sections"><div className="brand"><span className="bm"><img src="/logo-mark.webp?v=4" width="26" height="26" alt="" decoding="async" /></span><span className="bp">Every</span><span className="bi">markt</span></div>
     <div className="me"><span className="mav" aria-hidden="true">{ini(nm)}</span><b>{nm}</b><small>Store admin</small></div>
     <div className="nv">{NAV.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><span className="ic" aria-hidden="true"><Ic n={k === 'notify' ? 'bell' : k} /></span><span className="lb">{l}</span>{k === 'orders' && pend > 0 && <em>{pend}</em>}{k === 'shops' && pshop > 0 && <em>{pshop}</em>}{k === 'returns' && pret > 0 && <em>{pret}</em>}{k === 'riders' && pridr + fdl > 0 && <em>{pridr + fdl}</em>}</button>)}</div>
     <div className="sp" /><button className="lo" onClick={() => adminOut()}><i aria-hidden="true"><Ic n="out" s={15} /></i>Log out</button></nav>
@@ -368,8 +368,8 @@ function Activity({ orders }) {
       <div className="ap" ref={box} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHi(null)} role="img" aria-label={`Revenue per day for the last ${r} days`}>
         {G.map(i => <i className="gl" key={i} style={{ top: 96 - 22.5 * i + '%' }} />)}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>
-          <linearGradient id="agl" x1="0" x2="1"><stop offset="0" stopColor="#8e2a8c" /><stop offset="1" stopColor="#e0457b" /></linearGradient>
-          <linearGradient id="agf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e0457b" stopOpacity=".26" /><stop offset="1" stopColor="#e0457b" stopOpacity="0" /></linearGradient></defs>
+          <linearGradient id="agl" x1="0" x2="1"><stop offset="0" stopColor="#d9480f" /><stop offset="1" stopColor="#f05722" /></linearGradient>
+          <linearGradient id="agf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f05722" stopOpacity=".26" /><stop offset="1" stopColor="#f05722" stopOpacity="0" /></linearGradient></defs>
           <path d={line + 'L100,96L0,96Z'} fill="url(#agf)" /><path d={line} fill="none" stroke="url(#agl)" strokeWidth="3.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>
         <i className="adot" style={{ left: X(a) + '%', top: Y(cur.v) + '%' }} />
         <div className={'atip' + (Y(cur.v) < 38 ? ' lw' : '')} style={{ left: Math.min(86, Math.max(14, X(a))) + '%', top: Y(cur.v) + '%' }}><b>{taka(cur.v)}</b><small>{cur.t.toLocaleDateString([], { month: 'short', day: 'numeric' })} · {cur.n} order{cur.n === 1 ? '' : 's'}</small></div>
@@ -395,7 +395,7 @@ function Dash({ d, go, openPickups }) {
   return <div className="pg dg">
     <div className="kps">{K.map(([l, v, f, t, ic, tip], i) => <div className={'kpi k' + i} key={l}><div className="kl"><span className="ki"><Ic n={ic} s={19} /></span>{t != null && <i className={'tr ' + (t >= 0 ? 'up' : 'dn')} title={tip}>{t >= 0 ? '↑' : '↓'} {Math.abs(t)}%</i>}</div><b><Count to={v} f={f} /></b><span className="kn">{l}</span></div>)}</div>
     <div className="promo"><div><small>Needs attention</small><h2><em><Count to={pend} /></em> order{pend === 1 ? '' : 's'} waiting</h2><p>{pend ? 'Start processing to keep customers happy.' : 'You are all caught up. Nice work!'}</p><button className="bt sm" onClick={() => go('orders')}>{pend ? 'Review now' : 'View orders'}</button></div>
-      <div className="ring" aria-hidden="true"><svg viewBox="0 0 130 100" fill="none" strokeLinecap="round"><path d="M10 96A55 55 0 0 1 65 41" stroke="#ffb3d5" strokeWidth="9" /><path d="M24 96A41 41 0 0 1 65 55" stroke="#8e2a8c" strokeWidth="9" /><path d="M38 96A27 27 0 0 1 65 69" stroke="#e0457b" strokeWidth="9" /><path d="M65 41A55 55 0 0 1 120 96" stroke="#c9b6f7" strokeWidth="9" /></svg><b><Count to={pend} /></b></div></div>
+      <div className="ring" aria-hidden="true"><svg viewBox="0 0 130 100" fill="none" strokeLinecap="round"><path d="M10 96A55 55 0 0 1 65 41" stroke="#ffcfb3" strokeWidth="9" /><path d="M24 96A41 41 0 0 1 65 55" stroke="#d9480f" strokeWidth="9" /><path d="M38 96A27 27 0 0 1 65 69" stroke="#f05722" strokeWidth="9" /><path d="M65 41A55 55 0 0 1 120 96" stroke="#f7ceb6" strokeWidth="9" /></svg><b><Count to={pend} /></b></div></div>
     {pshops.length > 0 && <button className="mq" onClick={() => go('shops')}><span className="mq-i"><Ic n="shops" s={22} /></span><span className="g1"><b>{pshops.length} merchant{pshops.length === 1 ? '' : 's'} waiting for verification</b><small>{pshops.slice(0, 2).map(s => s.name).join(', ')}{pshops.length > 2 ? ' +' + (pshops.length - 2) : ''}</small></span><Ic n="chev" s={18} /></button>}
     {prets.length > 0 && <button className="mq rq2" onClick={() => go('returns')}><span className="mq-i"><Ic n="returns" s={22} /></span><span className="g1"><b>{prets.length} return request{prets.length === 1 ? '' : 's'} to review</b><small>{prets.slice(0, 2).map(r => '#' + r.order_no + ' · ' + r.reason).join(', ')}{prets.length > 2 ? ' +' + (prets.length - 2) : ''}</small></span><Ic n="chev" s={18} /></button>}
     {pick.n > 0 && <button className="mq pk" onClick={openPickups}><span className="mq-i"><Ic n="truck" s={22} /></span><span className="g1"><b>{pick.ready} parcel{pick.ready === 1 ? '' : 's'} ready to collect from sellers</b><small>{pick.packing} still packing · {pick.n} order{pick.n === 1 ? '' : 's'} waiting for seller pickup</small></span><Ic n="chev" s={18} /></button>}
@@ -524,7 +524,7 @@ function Orders({ d: { orders, returns = [], ho = [], shops = [], products = [],
     {cur && inv && <Invoice o={cur} onClose={closeInv} />}</div>
 }
 
-// Who delivers this order: Pinkish rider (≤ 4 km from the hub) or Pathao / partner courier. Live map + courier booking.
+// Who delivers this order: Everymarkt rider (≤ 4 km from the hub) or Pathao / partner courier. Live map + courier booking.
 function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = [], chErr }) {
   const mode = modeOf(o), km = orderKm(o), ad = o.address || {}, st = o.status || 0, home = okLL(ad.lat, ad.lng)
   const r = dv?.rider_id && ['accepted', 'out'].includes(dv.status) ? riders.find(x => x.user_id === dv.rider_id) : null
@@ -532,16 +532,16 @@ function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = 
   const [f, setF] = useState({}), [busy, setBusy] = useState(false)
   useEffect(() => { setF({ name: o.courier_name || 'Pathao', id: o.courier_tracking || '', url: '' }) }, [o.id, o.courier_name, o.courier_tracking])
   const tpl = COURIERS.find(c => c.k === f.name) || COURIERS[COURIERS.length - 1], cod = o.payment_status === 'paid' ? 0 : +o.total || 0
-  const markers = useMemo(() => [{ id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Pinkish hub · ' + HUB.name }, home && { id: 'home', kind: 'home', lat: ad.lat, lng: ad.lng, label: ad.name || 'Customer' }, live && { id: 'rider', kind: 'rider', lat: live.last_lat, lng: live.last_lng, label: live.name + ' · ' + seenAgo(live.last_seen) }].filter(Boolean), [home, ad.lat, ad.lng, ad.name, live?.last_lat, live?.last_lng, live?.last_seen, live?.name]) // eslint-disable-line react-hooks/exhaustive-deps
+  const markers = useMemo(() => [{ id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Everymarkt hub · ' + HUB.name }, home && { id: 'home', kind: 'home', lat: ad.lat, lng: ad.lng, label: ad.name || 'Customer' }, live && { id: 'rider', kind: 'rider', lat: live.last_lat, lng: live.last_lng, label: live.name + ' · ' + seenAgo(live.last_seen) }].filter(Boolean), [home, ad.lat, ad.lng, ad.name, live?.last_lat, live?.last_lng, live?.last_seen, live?.name]) // eslint-disable-line react-hooks/exhaustive-deps
   const setMode = async to => {
     if (to === mode) return
     const active = dv?.rider_id && ['assigned', 'accepted', 'out'].includes(dv.status)
-    if (to === 'courier' && !confirm(active ? 'A rider is on this order. Remove the rider and send it by courier instead?' : 'Send this order by Pathao / partner courier instead of a Pinkish rider?')) return
+    if (to === 'courier' && !confirm(active ? 'A rider is on this order. Remove the rider and send it by courier instead?' : 'Send this order by Pathao / partner courier instead of an Everymarkt rider?')) return
     setBusy(true)
     if (to === 'courier' && active) { const { error } = await sb.rpc('admin_assign_rider', { p_order: o.id, p_rider: null }); if (error) { setBusy(false); return say(error.message) } }
     const { error } = await sb.from('orders').update({ delivery_mode: to }).eq('id', o.id)
     setBusy(false); if (error) return say(/delivery_mode/i.test(error.message) ? 'Run supabase-delivery-zones.sql first' : error.message)
-    say(to === 'courier' ? 'Order moved to courier delivery' : 'Order moved to Pinkish riders'); reload()
+    say(to === 'courier' ? 'Order moved to courier delivery' : 'Order moved to Everymarkt riders'); reload()
   }
   const book = async () => {
     const id = String(f.id || '').trim().slice(0, 40)
@@ -555,7 +555,7 @@ function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = 
   }
   const brief = `${ad.name || 'Customer'}\n${ad.phone || ''}\n${ad.address || ''}${ad.note ? '\nNote: ' + ad.note : ''}\nOrder #${o.order_no} · ${(o.items || []).reduce((a, i) => a + (+i.qty || 1), 0)} item(s)\nCollect (COD): ${cod ? taka(cod) : '0 (paid online)'}`
   return <><h3>Delivery zone</h3><div className={'cd zn ' + mode}>
-    <div className="zn-h"><span className="mq-i"><Ic n={mode === 'courier' ? 'pkg' : 'riders'} s={20} /></span><span className="g1"><b>{mode === 'courier' ? 'Pathao / partner courier' : 'Pinkish rider'}</b><small>{km == null ? 'Customer did not pin a location · check the address' : `${ZONE[orderZone(o)]?.name || ''} · ${kmTxt(km)} from ${HUB.name}`}</small></span>
+    <div className="zn-h"><span className="mq-i"><Ic n={mode === 'courier' ? 'pkg' : 'riders'} s={20} /></span><span className="g1"><b>{mode === 'courier' ? 'Pathao / partner courier' : 'Everymarkt rider'}</b><small>{km == null ? 'Customer did not pin a location · check the address' : `${ZONE[orderZone(o)]?.name || ''} · ${kmTxt(km)} from ${HUB.name}`}</small></span>
       {st < 3 && st !== 4 && <button className="bt g sm" disabled={busy} onClick={() => setMode(mode === 'courier' ? 'pinkish' : 'courier')}>{mode === 'courier' ? 'Use a rider' : 'Send by courier'}</button>}</div>
     {(home || live) && <LiveMap markers={markers} zone follow={live ? 'rider' : undefined} height={220} chip={live ? { text: `${live.name.split(' ')[0]} · ${seenAgo(live.last_seen)}`, old: !fresh(live.last_seen, 2) } : null} />}
     {mode === 'courier' && <div className="zn-c">{o.courier_tracking && <p className="ok">✓ Booked with {o.courier_name} · <b>{o.courier_tracking}</b>{o.courier_booked_at ? ' · ' + ago(o.courier_booked_at) : ''}{safeUrl(o.courier_url) && <> · <a href={safeUrl(o.courier_url)} target="_blank" rel="noopener noreferrer">Track</a></>}</p>}
@@ -570,7 +570,7 @@ function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = 
   </div></>
 }
 
-// Seller → Pathao direct: Pinkish books Pathao in its own merchant account with the SELLER as pickup point,
+// Seller → Pathao direct: Everymarkt books Pathao in its own merchant account with the SELLER as pickup point,
 // so the parcel never travels to the hub. The seller only sees the order number and consignment ID.
 function Direct({ o, shops, products, ch, chErr, reload, say, cod }) {
   const sm = useMemo(() => new Map(shops.map(x => [x.id, x])), [shops]), pm = useMemo(() => new Map(products.map(p => [String(p.id), p.shop_id])), [products])
@@ -587,11 +587,11 @@ function Direct({ o, shops, products, ch, chErr, reload, say, cod }) {
     setBusy(''); if (error) return say(/does not exist|schema cache|could not find/i.test(error.message) ? 'Run supabase-marketplace-v5.sql first' : error.message)
     say('Pickup booked · the seller sees the consignment ID'); reload()
   }
-  const cancel = async x => { if (!confirm('Cancel this direct pickup? The seller will hand the parcel to a Pinkish rider instead.')) return; const { error } = await sb.from('courier_handoffs').update({ status: 'cancelled' }).eq('id', x.id); if (error) return say(error.message); say('Direct pickup cancelled'); reload() }
+  const cancel = async x => { if (!confirm('Cancel this direct pickup? The seller will hand the parcel to an Everymarkt rider instead.')) return; const { error } = await sb.from('courier_handoffs').update({ status: 'cancelled' }).eq('id', x.id); if (error) return say(error.message); say('Direct pickup cancelled'); reload() }
   const brief = (s, its) => `PICKUP (seller): ${s?.name || 'Seller'}\n${s?.address || ''}${s?.city ? ', ' + s.city : ''}\nPhone: ${s?.phone || '—'}\n\nDELIVER TO: ${o.address?.name || 'Customer'}\n${o.address?.phone || ''}\n${o.address?.address || ''}${o.address?.note ? '\nNote: ' + o.address.note : ''}\n\nOrder #${o.order_no} · ${its.map(i => i.name + ' ×' + i.qty).join(', ')}\nCOD: ${groups.length > 1 ? 'split per parcel' : cod ? taka(cod) : '0 (paid online)'}`
   return <div className="dr"><h4><Ic n="truck" s={16} />Direct from seller (no hub trip)</h4>
     {chErr && <p className="wn">Direct pickups are not set up yet. Run <b>supabase-marketplace-v5.sql</b>.</p>}
-    {groups.length > 1 && <p className="mut">This order has items from {groups.length} sellers: each sends its own parcel, so book one consignment per seller (Pinkish pays the extra courier charge), or collect through the hub instead.</p>}
+    {groups.length > 1 && <p className="mut">This order has items from {groups.length} sellers: each sends its own parcel, so book one consignment per seller (Everymarkt pays the extra courier charge), or collect through the hub instead.</p>}
     {groups.map(([sid, its]) => { const s = sm.get(sid), x = mine.get(sid), v = f[sid] || {}, live = x && x.status !== 'cancelled'
       return <div className={'cd dr-s' + (x?.status === 'handed' ? ' ok' : '')} key={sid}>
         <div className="pk-h"><span className="sc-av">{s?.logo_url ? <img src={s.logo_url} alt="" loading="lazy" /> : ini(s?.name)}</span><span className="g1"><b>{s?.name || 'Seller'}</b><small>{[s?.address, s?.city].filter(Boolean).join(', ') || 'No address'}{okLL(s?.lat, s?.lng) ? ' · pinned' : ''}</small></span>{live && <span className={'pl ' + (x.status === 'handed' ? 's3' : 's1')}>{x.status === 'handed' ? 'Handed ' + ago(x.handed_at) : 'Waiting for courier'}</span>}</div>
@@ -640,21 +640,21 @@ function Promos({ d, say }) {
   const shown = useMemo(() => { const k = q.trim().toUpperCase(); return (list || []).filter(c => !k || c.code.includes(k) || (sm.get(c.shop_id) || '').toUpperCase().includes(k)) }, [list, q, sm])
   const now = Date.now(), state = c => !c.active ? ['Off', ''] : c.ends_at && new Date(c.ends_at) < now ? ['Ended', 'bad'] : c.max_uses && c.used_count >= c.max_uses ? ['Used up', 'bad'] : ['Live', 's3']
   // money check: what each zone earns or loses against Pathao for a small parcel (+1% COD on a ৳1,000 order)
-  const margin = f && [['inner', 'Pinkish rider zone', +f.inner_fee, null], ['city', 'Chattogram city', +f.city_fee, 60], ['outside', 'Rest of Bangladesh', +f.outside_fee, 120]]
+  const margin = f && [['inner', 'Everymarkt rider zone', +f.inner_fee, null], ['city', 'Chattogram city', +f.city_fee, 60], ['outside', 'Rest of Bangladesh', +f.outside_fee, 120]]
   return <div className="pg">
     {err && <p className="wn cd">{err}</p>}
     {f && <section className="cd pr-d"><h2>Delivery prices</h2>
       <p className="mut">The store, cart and checkout use these at once, and the database checks every Cash on Delivery order with the same numbers.</p>
       <div className="pr-z">{margin.map(([k, l, fee, pathao]) => <F key={k} l={`${l}${k === 'inner' ? ` (≤ ${f.rider_km} km of ${HUB.name})` : ''}`}><span className="pf"><i>৳</i><input className="in" type="number" inputMode="numeric" min="0" value={f[k + '_fee']} onChange={e => setF(x => ({ ...x, [k + '_fee']: e.target.value }))} /></span>
         <small className={'pr-m' + (pathao != null && fee < pathao + 10 ? ' lo' : '')}>{pathao == null ? 'Your own rider · rider fee is in Rider rules' : `Pathao ৳${pathao} + ~৳10 COD fee → ${fee - pathao - 10 >= 0 ? 'you keep ৳' + (fee - pathao - 10) : 'you pay ৳' + (pathao + 10 - fee)} per ≤500 g parcel`}</small></F>)}</div>
-      <div className="fg"><F l="Pinkish rider radius (km)"><input className="in" type="number" inputMode="decimal" min="1" max="15" step="0.5" value={f.rider_km} onChange={e => setF(x => ({ ...x, rider_km: e.target.value }))} /></F>
+      <div className="fg"><F l="Everymarkt rider radius (km)"><input className="in" type="number" inputMode="decimal" min="1" max="15" step="0.5" value={f.rider_km} onChange={e => setF(x => ({ ...x, rider_km: e.target.value }))} /></F>
         <F l="Free delivery on Cash on Delivery orders over (৳, empty = off)"><span className="pf"><i>৳</i><input className="in" type="number" inputMode="numeric" min="0" placeholder="Off" value={f.free_over} onChange={e => setF(x => ({ ...x, free_over: e.target.value }))} /></span></F></div>
       <div className="pr-fz"><span>Free delivery applies in:</span>{[['inner', 'Rider zone'], ['city', 'Chattogram city'], ['outside', 'Rest of Bangladesh']].map(([k, l]) => <label key={k}><input type="checkbox" checked={(f.free_zones || []).includes(k)} onChange={e => setF(x => ({ ...x, free_zones: e.target.checked ? [...new Set([...(x.free_zones || []), k])] : (x.free_zones || []).filter(z => z !== k) }))} />{l}</label>)}</div>
       <details className="pr-rates"><summary>Courier rates for a Chattogram merchant (checked Nov 2026)</summary><table><thead><tr><th>Courier</th><th>Inside Chattogram</th><th>Other cities</th><th>Details</th></tr></thead><tbody>{COURIER_RATES.map(r => <tr key={r.k}><td>{r.k}</td><td>{taka(r.city)}</td><td>{taka(r.outside)}</td><td>{r.note}</td></tr>)}</tbody></table><p className="mut">Heavier parcels cost more (Pathao +৳15/kg in the same city, +৳25/kg between cities above 2 kg). Returned parcels outside the city cost about 50% of the charge. Recheck the rates in each courier's merchant panel before changing prices.</p></details>
       <div className="acts"><button className="bt" disabled={busy || JSON.stringify(f) === JSON.stringify({ ...cfg, free_over: cfg.free_over ? String(cfg.free_over) : '' })} onClick={saveCfg}>{busy ? 'Saving…' : 'Save delivery prices'}</button></div>
     </section>}
     <section className="cd"><div className="pr-h"><h2>Coupons</h2>{!cf && <button className="bt sm" onClick={() => setCf({ ...CP0 })}><Ic n="plus" s={16} />New coupon</button>}</div>
-      <p className="mut">Store-wide coupons are paid by Pinkish. Shop coupons are created by sellers in Seller Centre and paid by the shop. Coupons work on Cash on Delivery orders; each order can use one.</p>
+      <p className="mut">Store-wide coupons are paid by Everymarkt. Shop coupons are created by sellers in Seller Centre and paid by the shop. Coupons work on Cash on Delivery orders; each order can use one.</p>
       {cf && <form className="cd pr-f" onSubmit={saveC}>
         <div className="fg"><F l="Code"><input className="in" value={cf.code} disabled={!!cf.id} onChange={e => setCf(x => ({ ...x, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) }))} placeholder="EID100" /></F><F l="Title (shown to customers)"><input className="in" maxLength={60} value={cf.title || ''} onChange={e => setCf(x => ({ ...x, title: e.target.value }))} placeholder="Eid gift: ৳100 off" /></F></div>
         <div className="fg"><F l="Type"><select className="in" value={cf.kind} disabled={!!cf.shop_id} onChange={e => setCf(x => ({ ...x, kind: e.target.value }))}><option value="percent">% off</option><option value="amount">৳ off</option>{!cf.shop_id && <option value="free_delivery">Free delivery</option>}</select></F>
@@ -677,13 +677,13 @@ function Promos({ d, say }) {
   </div>
 }
 
-// Live map of every online rider and every active Pinkish delivery (updates as riders move)
+// Live map of every online rider and every active Everymarkt delivery (updates as riders move)
 function Fleet({ riders, dl, orders }) {
   const om = useMemo(() => new Map(orders.map(o => [String(o.id), o])), [orders])
   const act = useMemo(() => dl.filter(x => ACTIVE.includes(x.status)), [dl])
   const on = riders.filter(r => r.status === 'approved' && r.on_duty && okLL(r.last_lat, r.last_lng) && fresh(r.last_seen))
   const markers = useMemo(() => [
-    { id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Pinkish hub · ' + HUB.name },
+    { id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Everymarkt hub · ' + HUB.name },
     ...on.map(r => ({ id: 'r' + r.user_id, kind: 'rider', lat: r.last_lat, lng: r.last_lng, off: !fresh(r.last_seen, 3), label: `${r.name} · ${act.filter(x => x.rider_id === r.user_id).length} job(s) · ${seenAgo(r.last_seen)}` })),
     ...act.map((x, i) => { const o = om.get(String(x.order_id)), a = o?.address; return a && okLL(a.lat, a.lng) ? { id: 'd' + x.id, kind: 'dest', text: String(i + 1), lat: a.lat, lng: a.lng, label: `#${o.order_no} · ${DLV[x.status][0]}` } : null }).filter(Boolean),
   ], [on, act, om]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -708,7 +708,7 @@ function Pickups({ o, hs, shops, products, reload, say }) {
     const next = [{ name, phone }, ...riders.filter(x => x.name !== name)].slice(0, 12); setRiders(next); try { localStorage.setItem('adm-riders', JSON.stringify(next)) } catch { /* storage unavailable */ }
     upd(h, { rider_name: name, rider_phone: phone || null }, 'Rider assigned · seller notified')
   }
-  const brief = (h, s, its) => `Pinkish pickup · order #${o.order_no}\nFrom: ${s?.name || 'Seller'}\n${s?.address || ''}${s?.city ? ', ' + s.city : ''}\nSeller phone: ${s?.phone || '—'}\nItems: ${its.map(i => i.name + ' ×' + i.qty).join(', ')}\nPICKUP CODE: ${h.pickup_code}\nTell the seller this code. They enter it before handing over the parcel.`
+  const brief = (h, s, its) => `Everymarkt pickup · order #${o.order_no}\nFrom: ${s?.name || 'Seller'}\n${s?.address || ''}${s?.city ? ', ' + s.city : ''}\nSeller phone: ${s?.phone || '—'}\nItems: ${its.map(i => i.name + ' ×' + i.qty).join(', ')}\nPICKUP CODE: ${h.pickup_code}\nTell the seller this code. They enter it before handing over the parcel.`
   return <><h3>Seller pickups</h3><div className="pks">{hs.map(h => {
     const s = sm.get(h.shop_id), its = (o.items || []).filter(i => (i.shop_id || pm.get(String(i.id))) === h.shop_id), [lb, cls] = HO[h.status] || HO.new, r = rd[h.id] || {}, open = h.status === 'new' || h.status === 'packed'
     const msg = brief(h, s, its), phone = (h.rider_phone || '').replace(/\D/g, '')
@@ -789,7 +789,7 @@ function Returns({ d: { returns = [], orders, retErr }, reload, say, focus, clea
   }
   if (retErr) return <div className="cd"><h2>Returns are not set up yet</h2><p className="mut">Run <b>supabase-returns-contact.sql</b> in the Supabase SQL editor, then press Refresh.</p></div>
   const ph = co?.address?.phone, first = (co?.address?.name || 'there').trim().split(/\s+/)[0]
-  const waTxt = cur ? `Hi ${first}, this is Pinkish about your return for order #${cur.order_no}. ` + (cur.status === 'approved' ? 'Our rider will collect the item(s). When is a good time?' : cur.status === 'completed' && cur.kind === 'refund' ? `We have sent ${taka(cur.refund_amount ?? cur.amount)}${cur.refund_to ? ' to ' + cur.refund_to : ''}.` : '') : ''
+  const waTxt = cur ? `Hi ${first}, this is Everymarkt about your return for order #${cur.order_no}. ` + (cur.status === 'approved' ? 'Our rider will collect the item(s). When is a good time?' : cur.status === 'completed' && cur.kind === 'refund' ? `We have sent ${taka(cur.refund_amount ?? cur.amount)}${cur.refund_to ? ' to ' + cur.refund_to : ''}.` : '') : ''
   const step = cur ? Math.max(0, ['requested', 'approved', 'received', 'completed'].indexOf(cur.status)) : 0
   const foot = !cur ? null : rej ? null
     : cur.status === 'requested' ? <><button className="bt" disabled={busy} onClick={() => act('approved')}>✓ Approve return</button><button className="bt g" disabled={busy} onClick={() => setRej(true)}>Reject</button></>
@@ -812,7 +812,7 @@ function Returns({ d: { returns = [], orders, retErr }, reload, say, focus, clea
       <h3>What happened</h3>
       <div className="cd sd-info"><div><span>Request</span><b>{cur.kind === 'replace' ? 'Replacement' : 'Refund'}</b></div><div><span>Reason</span><b>{cur.reason}</b></div>{cur.details && <div><span>Details</span><b>{cur.details}</b></div>}{cur.kind === 'refund' && <div><span>Refund to</span><b>{cur.refund_to || 'Not given'}</b></div>}<div><span>Order payment</span><b>{co ? `${co.payment || '—'} · ${payLabel(co)}` : '—'}</b></div><div><span>Requested</span><b>{fmt(cur.created_at)}</b></div>{cur.updated_at && cur.updated_at !== cur.created_at && <div><span>Last update</span><b>{fmt(cur.updated_at)}</b></div>}</div>
       <h3>Items to return</h3>
-      {(cur.items || []).map((i, ix) => <div className="ln it" key={ix}><span className="th">{i.image_url ? <img src={i.image_url} alt="" loading="lazy" decoding="async" /> : '🛍️'}</span><span className="g1"><b>{i.name}</b><small>{i.variant ? i.variant + ' · ' : ''}{taka(i.price)} × {i.qty}{i.shop_id ? '' : ' · Pinkish'}</small></span><b>{taka(i.price * i.qty)}</b></div>)}
+      {(cur.items || []).map((i, ix) => <div className="ln it" key={ix}><span className="th">{i.image_url ? <img src={i.image_url} alt="" loading="lazy" decoding="async" /> : '🛍️'}</span><span className="g1"><b>{i.name}</b><small>{i.variant ? i.variant + ' · ' : ''}{taka(i.price)} × {i.qty}{i.shop_id ? '' : ' · Everymarkt'}</small></span><b>{taka(i.price * i.qty)}</b></div>)}
       {cur.seller_response && <div className={'cd sd-note rs-' + cur.seller_response}><small>{cur.seller_response === 'agree' ? 'Seller agrees with this return' : 'Seller disputes this return'}</small>{cur.seller_note && <p>{cur.seller_note}</p>}</div>}
       {!cur.seller_response && (cur.items || []).some(i => i.shop_id) && cur.status === 'requested' && <p className="mut">Waiting for the seller to agree or dispute. You can decide without them.</p>}
       {cur.admin_note && <div className="cd"><small>Note sent to the customer</small><p>{cur.admin_note}</p></div>}
@@ -842,7 +842,7 @@ const ShopCard = memo(function ShopCard({ s, n, onOpen, onVerify }) {
   </article>
 })
 
-// Seller rules: how parcels reach Pinkish, packing time, commission and a notice shown in every Seller Centre.
+// Seller rules: how parcels reach Everymarkt, packing time, commission and a notice shown in every Seller Centre.
 function SellerOps({ ops, say, reload, hoErr }) {
   const [f, setF] = useState(() => ({ ...OPS0, ...ops })), [busy, setBusy] = useState(false), [open, setOpen] = useState(false)
   useEffect(() => { setF({ ...OPS0, ...ops }) }, [ops])
@@ -859,13 +859,13 @@ function SellerOps({ ops, say, reload, hoErr }) {
   return <section className="cd sop"><button className="sop-h" aria-expanded={open} onClick={() => setOpen(v => !v)}><span className="mq-i"><Ic n="gear" s={20} /></span><span className="g1"><b>Seller rules</b><small>{ops.mode === 'dropoff' ? 'Sellers drop off at the hub' : 'Riders collect from sellers'} · pack within {ops.pack_hours || 24}h · {+ops.commission || 0}% commission</small></span><Ic n="chev" s={18} /></button>
     {open && <div className="sop-b">
       {hoErr && <p className="wn">Pickups are not set up yet. Run <b>supabase-seller-ops.sql</b> in the Supabase SQL editor.</p>}
-      <div className="fg"><F l="How parcels reach Pinkish"><select className="in" value={f.mode} onChange={set('mode')}><option value="pickup">A Pinkish rider collects from the seller</option><option value="dropoff">Seller drops off at the Pinkish hub</option></select></F>
+      <div className="fg"><F l="How parcels reach Everymarkt"><select className="in" value={f.mode} onChange={set('mode')}><option value="pickup">An Everymarkt rider collects from the seller</option><option value="dropoff">Seller drops off at the Everymarkt hub</option></select></F>
         <F l="Pickup / hub hours"><input className="in" maxLength={80} value={f.hours} onChange={set('hours')} placeholder="Sat–Thu, 10am–6pm" /></F></div>
-      <F l={f.mode === 'dropoff' ? 'Hub address (sellers see this) *' : 'Hub address (optional)'}><input className="in" maxLength={200} value={f.hub_address} onChange={set('hub_address')} placeholder="e.g. Pinkish Hub, House 12, Road 3, Nasirabad, Chattogram" /></F>
+      <F l={f.mode === 'dropoff' ? 'Hub address (sellers see this) *' : 'Hub address (optional)'}><input className="in" maxLength={200} value={f.hub_address} onChange={set('hub_address')} placeholder="e.g. Everymarkt Hub, House 12, Road 3, Nasirabad, Chattogram" /></F>
       <div className="fg"><F l="Sellers must pack within (hours)"><input className="in" type="number" min="1" max="168" inputMode="numeric" value={f.pack_hours} onChange={set('pack_hours')} /></F>
-        <F l="Pinkish commission (%)"><span className="pf"><i>%</i><input className="in" type="number" min="0" max="60" step="0.5" inputMode="decimal" value={f.commission} onChange={set('commission')} /></span></F></div>
+        <F l="Everymarkt commission (%)"><span className="pf"><i>%</i><input className="in" type="number" min="0" max="60" step="0.5" inputMode="decimal" value={f.commission} onChange={set('commission')} /></span></F></div>
       <F l={`Notice to all sellers (optional) · ${String(f.notice || '').length}/400`}><textarea className="in" rows="2" maxLength={400} value={f.notice} onChange={set('notice')} placeholder="e.g. Eid rush: pack orders within 12 hours this week." /></F>
-      <p className="mut">Sellers can only hand parcels to a Pinkish rider who tells them the pickup code. Customer details are never shown to sellers, and phone numbers or links are blocked in their shop, products and answers.</p>
+      <p className="mut">Sellers can only hand parcels to an Everymarkt rider who tells them the pickup code. Customer details are never shown to sellers, and phone numbers or links are blocked in their shop, products and answers.</p>
       <div className="acts"><button className="bt" disabled={busy || !dirty} onClick={save}>{busy ? 'Saving…' : 'Save seller rules'}</button>{dirty && <button className="bt g" onClick={() => setF({ ...OPS0, ...ops })}>Undo changes</button>}</div>
     </div>}
   </section>
@@ -955,7 +955,7 @@ function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, op
         <div className="rq">{REASONS.map(r => <button key={r} type="button" onClick={() => setRej(r)}>{r}</button>)}</div>
         <div className="acts"><button className="bt d sm" disabled={busy} onClick={doReject}>Confirm rejection</button><button className="bt g sm" onClick={() => setRej(null)}>Cancel</button></div></div>}
       {cur.status === 'rejected' && cur.reject_reason && <div className="cd sd-note"><small>Rejection reason</small><p>{cur.reject_reason}</p></div>}
-      {ph && <div className="qa"><a className="bt g sm" href={'tel:' + ph}><Ic n="phone" s={16} />Call</a><a className="bt sm wa" href={wa(ph, `Hi, this is Pinkish about your shop "${cur.name}".`)} target="_blank" rel="noopener noreferrer"><Ic n="chat" s={16} />WhatsApp</a></div>}
+      {ph && <div className="qa"><a className="bt g sm" href={'tel:' + ph}><Ic n="phone" s={16} />Call</a><a className="bt sm wa" href={wa(ph, `Hi, this is Everymarkt about your shop "${cur.name}".`)} target="_blank" rel="noopener noreferrer"><Ic n="chat" s={16} />WhatsApp</a></div>}
       <div className="sd-stats"><div><b>{n.p}</b><small>Products</small></div><div><b>{n.live}</b><small>Live</small></div><div><b>{n.sold}</b><small>Sold</small></div><div><b>{taka(n.rev)}</b><small>Sales</small></div></div>
       {(n.pend > 0 || n.timed > 0) && <p className="sum">Pickups: <b>{n.pend}</b> waiting{n.timed > 0 && <> · <b className={n.onTime / n.timed < 0.8 ? 'wn' : ''}>{Math.round(n.onTime / n.timed * 100)}%</b> packed within {ops.pack_hours || 24}h</>}</p>}
       <h3>Business details</h3>
@@ -971,7 +971,7 @@ function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, op
   </div>
 }
 
-// ---------------- Riders: the Pinkish Rider app (/rider). Run supabase-riders.sql first. ----------------
+// ---------------- Riders: the Everymarkt Rider app (/rider). Run supabase-riders.sql first. ----------------
 const RO0 = { fee: 60, require_code: false, pool: true, max_active: 5, support_phone: '', notice: '' }
 const RIDER_LBL = { pending: 'Pending review', approved: 'Active', rejected: 'Rejected', suspended: 'Paused' }
 const RIDER_PL = { pending: 's1', approved: 's3', rejected: '', suspended: 'bad' }
@@ -1115,7 +1115,7 @@ function Riders({ d: { riders = [], dl = [], orders = [], ridersErr, rops = RO0 
         <div className="rq">{RREASONS.map(x => <button key={x} type="button" onClick={() => setRej(x)}>{x}</button>)}</div>
         <div className="acts"><button className="bt d sm" disabled={busy} onClick={doReject}>Confirm rejection</button><button className="bt g sm" onClick={() => setRej(null)}>Cancel</button></div></div>}
       {cur.status === 'rejected' && cur.reject_reason && <div className="cd sd-note"><small>Rejection reason</small><p>{cur.reject_reason}</p></div>}
-      <div className="qa"><a className="bt g sm" href={'tel:' + cur.phone}><Ic n="phone" s={16} />Call</a><a className="bt sm wa" href={wa(cur.phone, `Hi ${cur.name.split(' ')[0]}, this is Pinkish.`)} target="_blank" rel="noopener noreferrer"><Ic n="chat" s={16} />WhatsApp</a>{cur.on_duty && okLL(cur.last_lat, cur.last_lng) && seenNow(cur) && <a className="bt g sm" href={`https://www.google.com/maps/search/?api=1&query=${cur.last_lat},${cur.last_lng}`} target="_blank" rel="noopener noreferrer"><Ic n="pin" s={16} />Live location</a>}</div>
+      <div className="qa"><a className="bt g sm" href={'tel:' + cur.phone}><Ic n="phone" s={16} />Call</a><a className="bt sm wa" href={wa(cur.phone, `Hi ${cur.name.split(' ')[0]}, this is Everymarkt.`)} target="_blank" rel="noopener noreferrer"><Ic n="chat" s={16} />WhatsApp</a>{cur.on_duty && okLL(cur.last_lat, cur.last_lng) && seenNow(cur) && <a className="bt g sm" href={`https://www.google.com/maps/search/?api=1&query=${cur.last_lat},${cur.last_lng}`} target="_blank" rel="noopener noreferrer"><Ic n="pin" s={16} />Live location</a>}</div>
       <div className="sd-stats"><div><b>{n.active}</b><small>Active</small></div><div><b>{n.done}</b><small>Delivered 30d</small></div><div><b>{n.failed}</b><small>Failed 30d</small></div><div><b>{taka(n.fees)}</b><small>Earned 30d</small></div></div>
       {n.cash > 0 && <div className="cd rd-cash"><span className="g1"><small>Cash the rider is holding</small><b>{taka(n.cash)}</b></span><button className="bt sm" disabled={busy} onClick={settle}>Mark received</button></div>}
       {n.jobs.length > 0 && <><h3>Active jobs</h3><div className="cd lst">{n.jobs.map(x => { const o = om.get(String(x.order_id)); return <button className="rw rd-job" key={x.id} onClick={() => o && openOrder(o.id)}><span className="g1"><b>#{o?.order_no || '—'}</b><small>{o?.address?.address || ''}</small></span><span className={'pl ' + DLV[x.status][1]}>{DLV[x.status][0]}</span></button> })}</div></>}
@@ -1151,7 +1151,7 @@ function Products({ d, reload, say }) {
   const dq = useDeferredValue(q)
   const cn = useMemo(() => Object.fromEntries(d.cats.map(c => [c.id, c.name])), [d.cats])
   const sn = useMemo(() => Object.fromEntries((d.shops || []).map(s => [s.id, s.name])), [d.shops])
-  const shopOf = p => p.shop_id ? (sn[p.shop_id] || 'Merchant') : 'Pinkish'
+  const shopOf = p => p.shop_id ? (sn[p.shop_id] || 'Merchant') : 'Everymarkt'
   const cc = useMemo(() => { const m = {}; d.products.forEach(p => { m[p.category_id] = (m[p.category_id] || 0) + 1 }); return m }, [d.products])
   const list = useMemo(() => { const k = dq.trim().toLowerCase(); return d.products.filter(p => (!cf || p.category_id === cf) && (!sf || (sf === 'own' ? !p.shop_id : p.shop_id === sf)) && (!k || `${p.name} ${p.brand || ''}`.toLowerCase().includes(k))) }, [d.products, dq, cf, sf])
   const stats = useMemo(() => ({ live: list.filter(p => p.is_active !== false).length, low: list.filter(p => p.stock != null && p.stock <= 5).length }), [list])
@@ -1185,7 +1185,7 @@ function Products({ d, reload, say }) {
   const preset = l => setE(x => x.variants.some(v => v.label === l) ? x : { ...x, variants: [...x.variants.filter(v => v.label.trim()), { label: l, mult: parseFloat(l) || 1 }] })
   return <div className="pg">
     <div className="tl"><label className="sr"><Ic n="search" s={18} /><input className="in" type="search" inputMode="search" enterKeyHint="search" placeholder="Search products or brand" aria-label="Search products" value={q} onChange={x => setQ(x.target.value)} /></label>
-      {(d.shops || []).length > 0 && <select className="in rg" aria-label="Filter by shop" value={sf} onChange={x => setSf(x.target.value)}><option value="">All shops</option><option value="own">Pinkish (own)</option>{d.shops.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
+      {(d.shops || []).length > 0 && <select className="in rg" aria-label="Filter by shop" value={sf} onChange={x => setSf(x.target.value)}><option value="">All shops</option><option value="own">Everymarkt (own)</option>{d.shops.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>}
       <button className="bt add" onClick={() => open()} disabled={!d.cats.length} title={d.cats.length ? '' : 'Add a category first'}><Ic n="plus" s={18} />Add product</button></div>
     <div className="chips"><button className={!cf ? 'on' : ''} onClick={() => setCf('')}>All ({d.products.length})</button>{d.cats.map(c => <button key={c.id} className={cf === c.id ? 'on' : ''} onClick={() => setCf(cf === c.id ? '' : c.id)}>{c.icon} {c.name} ({cc[c.id] || 0})</button>)}</div>
     <p className="sum"><b>{list.length}</b> product{list.length === 1 ? '' : 's'} · <b>{stats.live}</b> live · <b className={stats.low ? 'wn' : ''}>{stats.low}</b> low stock</p>
@@ -1253,8 +1253,8 @@ function Notify({ d, say }) {
 // ---------------- Hero (home banner) editor ----------------
 // One list of slides. Each slide folds open to edit; only one is open at a time so the page stays short.
 // The storefront reads exactly the same data shape as before (site_settings.key = 'hero').
-const HERO_BG = { purple: ['#2d0b4a', '#8e2a8c', '#c2377f'], pink: ['#7a1648', '#e0457b', '#ff8fb8'], ocean: ['#0b2a5b', '#1f6fd1', '#38c6e0'], sunset: ['#7a1f2b', '#e8542f', '#ffb347'], forest: ['#0d3b2e', '#1f8a5b', '#7bd88f'], night: ['#0c0713', '#2a1a3a', '#4a1668'] }
-const BG_NAMES = { purple: 'Purple', pink: 'Pink', ocean: 'Ocean', sunset: 'Sunset', forest: 'Forest', night: 'Night', custom: 'Custom' }
+const HERO_BG = { purple: ['#7c2d12', '#d9480f', '#d4501c'], pink: ['#9a3412', '#f05722', '#ffa66e'], ocean: ['#0b2a5b', '#1f6fd1', '#38c6e0'], sunset: ['#7a1f2b', '#e8542f', '#ffb347'], forest: ['#0d3b2e', '#1f8a5b', '#7bd88f'], night: ['#0f0c0a', '#1f1b18', '#c2410c'] }
+const BG_NAMES = { purple: 'Brand orange', pink: 'Light orange', ocean: 'Ocean', sunset: 'Sunset', forest: 'Forest', night: 'Night', custom: 'Custom' }
 const HEX = /^#[0-9a-f]{6}$/i
 const heroBg = x => {
   if (x.bg === 'custom' && HEX.test(x.c1 || '') && HEX.test(x.c2 || '')) return `linear-gradient(120deg,${x.c1},${x.c2})`
@@ -1263,7 +1263,7 @@ const heroBg = x => {
 }
 const SPEEDS = [3, 4, 5, 6, 8, 10]
 const LAYOUTS = [['side', 'Beside text'], ['cover', 'Behind text'], ['full', 'Picture only']]
-const SLIDE0 = { chip: '', lines: '', sub: '', emoji: '', image: '', on: true, cta: 'Shop Now', link: '', bg: 'purple', c1: '#2d0b4a', c2: '#c2377f', layout: 'side', tone: 'light' }
+const SLIDE0 = { chip: '', lines: '', sub: '', emoji: '', image: '', on: true, cta: 'Shop Now', link: '', bg: 'purple', c1: '#7c2d12', c2: '#d4501c', layout: 'side', tone: 'light' }
 const DEF = [{ ...SLIDE0, chip: 'The marketplace for her', lines: 'Beauty. Fashion.\nSelf-care. Gifts.', emoji: '🛡️' }, { ...SLIDE0, chip: 'Delivery from ৳40', lines: 'Fast delivery\nacross Chattogram', emoji: '🚚' }, { ...SLIDE0, chip: 'Use code SHIELD10', lines: 'Get 10% off\nyour first order', emoji: '🎁' }]
 const isLogo = v => v === '🛡️' || v === '🛡'
 let hk = 0
@@ -1283,7 +1283,7 @@ const issueOf = x => {
   if ((x.link || '').startsWith('url:') && !/^https?:\/\/\S+\.\S+/i.test(x.link.slice(4).trim())) return 'Check the web link'
   return ''
 }
-const clean = x => ({ chip: (x.chip || '').trim(), lines: (x.lines || '').split('\n').map(l => l.trim()).filter(Boolean).join('\n'), sub: (x.sub || '').trim().slice(0, 90), emoji: (x.emoji || '').trim(), image: x.image || '', on: x.on !== false, cta: (x.cta || '').trim().slice(0, 24), link: (x.link || '').startsWith('url:') ? 'url:' + x.link.slice(4).trim() : x.link || '', bg: x.bg || 'purple', c1: x.c1 || '#2d0b4a', c2: x.c2 || '#c2377f', layout: layoutOf(x), tone: x.tone === 'dark' ? 'dark' : 'light' })
+const clean = x => ({ chip: (x.chip || '').trim(), lines: (x.lines || '').split('\n').map(l => l.trim()).filter(Boolean).join('\n'), sub: (x.sub || '').trim().slice(0, 90), emoji: (x.emoji || '').trim(), image: x.image || '', on: x.on !== false, cta: (x.cta || '').trim().slice(0, 24), link: (x.link || '').startsWith('url:') ? 'url:' + x.link.slice(4).trim() : x.link || '', bg: x.bg || 'purple', c1: x.c1 || '#7c2d12', c2: x.c2 || '#d4501c', layout: layoutOf(x), tone: x.tone === 'dark' ? 'dark' : 'light' })
 const snap = (s, cfg) => JSON.stringify([s.map(clean), cfg.auto, cfg.speed])
 
 const HI = {
@@ -1297,13 +1297,13 @@ const Hi = ({ n, s = 18 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill
 // Slide preview: the same look as the storefront banner. Memoised, so typing in one slide never redraws the others.
 const HeroPv = memo(function HeroPv({ x, ar, mini }) {
   const { cov, full } = shape(x, ar)
-  const st = { background: heroBg(x), color: x.tone === 'dark' ? '#2a1a3a' : '#fff' }
+  const st = { background: heroBg(x), color: x.tone === 'dark' ? '#1f1b18' : '#fff' }
   if (cov) st.background = `linear-gradient(90deg,${x.tone === 'dark' ? '#fffd' : '#000b'},#0000), url(${JSON.stringify(x.image)}) center/cover`
   if (full) st.background = `url(${JSON.stringify(x.image)}) center/contain no-repeat, ${heroBg(x)}`
   const rows = (x.lines || '').split('\n').filter(Boolean)
   return <div className={'hpv' + (mini ? ' mini' : '') + (full ? ' full' : '')} style={st} aria-hidden={mini || undefined}>
     {!full && <div className="hpv-t">{!mini && x.chip && <small>{x.chip}</small>}{rows.length ? rows.map((l, k) => <span key={k}>{l}</span>) : <span className="hpv-ph">{mini ? 'No text' : 'Your headline'}</span>}{!mini && x.sub && <em>{x.sub}</em>}{!mini && x.cta && <b>{x.cta} ↗</b>}</div>}
-    {!cov && !full && <i>{x.image ? <img src={x.image} alt="" loading="lazy" decoding="async" /> : isLogo(x.emoji) ? <img src="/logo-mark.webp?v=2" alt="" /> : x.emoji || '✨'}</i>}
+    {!cov && !full && <i>{x.image ? <img src={x.image} alt="" loading="lazy" decoding="async" /> : isLogo(x.emoji) ? <img src="/logo-mark.webp?v=4" alt="" /> : x.emoji || '✨'}</i>}
   </div>
 })
 
@@ -1351,8 +1351,8 @@ const SlideEditor = memo(function SlideEditor({ x, i, n, ar, open, cats, prods, 
           {lt === 'url' && <F l="Web link (opens in a new tab)" err={issue === 'Check the web link' ? 'Must start with https://' : ''}><input className="in" inputMode="url" placeholder="https://" value={lk.slice(4)} onChange={e => set('link', 'url:' + e.target.value)} /></F>}
         </fieldset>
         <fieldset className="hfs"><legend><Hi n="paint" s={16} />Colours</legend>
-          <div className="sw" role="radiogroup" aria-label="Background colour">{Object.keys(BG_NAMES).map(k => <button key={k} type="button" role="radio" title={BG_NAMES[k]} aria-label={BG_NAMES[k]} aria-checked={(x.bg || 'purple') === k} className={(x.bg || 'purple') === k ? 'on' : ''} style={{ background: k === 'custom' ? 'conic-gradient(#e0457b,#f5c542,#3fbf7f,#2f80ed,#8e2a8c,#e0457b)' : heroBg({ bg: k }) }} onClick={() => set('bg', k)} />)}</div>
-          {x.bg === 'custom' && <div className="fg"><F l="Colour 1"><input className="in col" type="color" value={x.c1 || '#2d0b4a'} onChange={e => set('c1', e.target.value)} /></F><F l="Colour 2"><input className="in col" type="color" value={x.c2 || '#c2377f'} onChange={e => set('c2', e.target.value)} /></F></div>}
+          <div className="sw" role="radiogroup" aria-label="Background colour">{Object.keys(BG_NAMES).map(k => <button key={k} type="button" role="radio" title={BG_NAMES[k]} aria-label={BG_NAMES[k]} aria-checked={(x.bg || 'purple') === k} className={(x.bg || 'purple') === k ? 'on' : ''} style={{ background: k === 'custom' ? 'conic-gradient(#f05722,#f5c542,#3fbf7f,#2f80ed,#d9480f,#f05722)' : heroBg({ bg: k }) }} onClick={() => set('bg', k)} />)}</div>
+          {x.bg === 'custom' && <div className="fg"><F l="Colour 1"><input className="in col" type="color" value={x.c1 || '#7c2d12'} onChange={e => set('c1', e.target.value)} /></F><F l="Colour 2"><input className="in col" type="color" value={x.c2 || '#d4501c'} onChange={e => set('c2', e.target.value)} /></F></div>}
           {showText && <div className="f"><span>Text colour</span><Pick label="Text colour" value={x.tone === 'dark' ? 'dark' : 'light'} opts={[['light', 'White text'], ['dark', 'Dark text']]} onChange={v => set('tone', v)} /></div>}
         </fieldset>
         <div className="acts hsl-x"><button type="button" className="bt g sm" onClick={() => onCopy(i)}><Ic n="copy" s={16} />Duplicate</button><button type="button" className="bt d sm" onClick={() => onDel(i)}><Ic n="trash" s={16} />Delete slide</button></div>
@@ -1438,9 +1438,9 @@ function Hero({ say, d }) {
     </div>
 
     {s.length ? <div className="hx-list">{s.map((x, i) => <SlideEditor key={x._k} x={x} i={i} n={s.length} ar={x.image ? ars[x.image] : undefined} open={open === x._k} cats={cats} prods={prods} say={say} onToggle={onToggle} onSet={onSet} onMove={onMove} onCopy={onCopy} onDel={onDel} />)}</div>
-      : <div className="cd hx-empty"><b>No slides</b><p className="mut">Save now to show the default Pinkish banner, or add your own slide.</p><button type="button" className="bt g sm" onClick={add}>Add slide</button></div>}
+      : <div className="cd hx-empty"><b>No slides</b><p className="mut">Save now to show the default Everymarkt banner, or add your own slide.</p><button type="button" className="bt g sm" onClick={add}>Add slide</button></div>}
 
-    <p className="hx-foot"><span className="mut">Tip: tap a slide to edit it. Hidden slides stay saved but customers do not see them.</span><button type="button" className="hx-rst" onClick={() => { if (window.confirm('Replace all slides with the 3 default Pinkish slides? Nothing changes in the store until you save.')) { setS(DEF.map(withKey)); setOpen(null) } }}>Use default slides</button></p>
+    <p className="hx-foot"><span className="mut">Tip: tap a slide to edit it. Hidden slides stay saved but customers do not see them.</span><button type="button" className="hx-rst" onClick={() => { if (window.confirm('Replace all slides with the 3 default Everymarkt slides? Nothing changes in the store until you save.')) { setS(DEF.map(withKey)); setOpen(null) } }}>Use default slides</button></p>
 
     {dirty && <div className="hx-bar" role="region" aria-label="Unsaved changes"><span><i />Unsaved changes</span><button type="button" className="bt g sm" disabled={busy} onClick={discard}>Discard</button><button type="button" className="bt sm" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save & publish'}</button></div>}
   </div>

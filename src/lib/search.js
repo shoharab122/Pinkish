@@ -1,5 +1,5 @@
 // =====================================================================
-// Pinkish search: typo tolerant, runs in the browser on the loaded catalogue.
+// Everymarkt search: typo tolerant, runs in the browser on the loaded catalogue.
 //   • every word of the query must match (name, brand, tag, category, shop)
 //   • a word matches exactly, as a prefix ("lip" → lipstick) or with 1–2 typos ("lipstik", "parfume")
 //   • "t-shirt", "t shirt" and "tshirt" are the same word
@@ -56,7 +56,7 @@ export function makeIndex(prods, cats = [], shops = {}) {
     if (l[l.length - 1] !== i) { l.push(i); v.f++ }
   }
   prods.forEach((p, i) => {
-    const nw = words(p.name), ow = words([p.brand, p.tag, cn.get(p.category_id), p.shop_id ? shops[p.shop_id]?.name : 'pinkish'].filter(Boolean).join(' '))
+    const nw = words(p.name), ow = words([p.brand, p.tag, cn.get(p.category_id), p.shop_id ? shops[p.shop_id]?.name : 'everymarkt'].filter(Boolean).join(' '))
     // joined neighbours: "t shirt" is also indexed as "tshirt"
     const join = ws => ws.slice(1).map((w, k) => ws[k] + w).filter(w => w.length <= 14)
     const name = new Set([...nw, ...join(nw)]), all = new Set([...name, ...ow, ...join(ow)])

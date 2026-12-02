@@ -20,14 +20,14 @@ const fail = (e, fb = 'Something went wrong. Please try again.') => {
   if (/row-level|permission denied/i.test(m)) return new Error('You are not allowed to do that. Refresh and try again.')
   return new Error(m && m.length < 220 && !TECH.test(m) ? m : fb)
 }
-// Sellers sell only through Pinkish: no phone numbers, messenger names or links in public text.
+// Sellers sell only through Everymarkt: no phone numbers, messenger names or links in public text.
 // The same rule runs in the database (supabase-seller-ops.sql), this just gives a quick, friendly message.
 const BN = '০১২৩৪৫৬৭৮৯'
 export const hasContact = t => {
   const x = String(t || '').toLowerCase().replace(/[০-৯]/g, d => BN.indexOf(d))
   return /01[3-9]\d{8}/.test(x.replace(/(\d)[\s.()-]+(?=\d)/g, '$1')) || /(whats ?app|wa\.me|viber|telegram|t\.me\/|\bimo\b|messenger|m\.me\/|facebook\.com|fb\.com|instagram\.com|https?:\/\/|www\.|হোয়াটস|ইমো)/.test(x)
 }
-const noContact = (what, ...v) => { if (v.some(hasContact)) throw new Error(`${what} cannot include phone numbers, WhatsApp or links. Customers order and pay through Pinkish.`) }
+const noContact = (what, ...v) => { if (v.some(hasContact)) throw new Error(`${what} cannot include phone numbers, WhatsApp or links. Customers order and pay through Everymarkt.`) }
 
 const isImg = f => !!f && (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || ''))
 function checkFile(f, { doc = false } = {}) {
@@ -227,7 +227,7 @@ export async function answerQuestion(id, answer) {
 // ---------------- Returns (only this seller's items; no customer details) ----------------
 export async function sellerReturns() {
   need(); const { data, error } = await supabase.rpc('seller_returns')
-  if (error) throw new Error(/does not exist|schema cache/i.test(error.message) ? 'Returns are not set up yet. Ask Pinkish to run the returns update.' : fail(error, 'Could not load returns.').message)
+  if (error) throw new Error(/does not exist|schema cache/i.test(error.message) ? 'Returns are not set up yet. Ask Everymarkt to run the returns update.' : fail(error, 'Could not load returns.').message)
   return data || []
 }
 export async function respondReturn(id, response, note) {
@@ -244,9 +244,9 @@ export async function setStock(shop, id, stock) {
   announce(); return data
 }
 
-// ---------------- Handover to the Pinkish rider ----------------
-// Seller packs → marks ready → a Pinkish rider comes and tells the 4-digit pickup code → seller confirms.
-// The code is never sent to the seller's device, so items can only be handed to a real Pinkish rider.
+// ---------------- Handover to the Everymarkt rider ----------------
+// Seller packs → marks ready → an Everymarkt rider comes and tells the 4-digit pickup code → seller confirms.
+// The code is never sent to the seller's device, so items can only be handed to a real Everymarkt rider.
 const notSetUp = e => /does not exist|schema cache|could not find/i.test(String(e?.message))
 export async function sellerHandovers() {
   need()
@@ -257,20 +257,20 @@ export async function sellerHandovers() {
 export async function markPacked(orderId, packed = true) {
   need()
   const { error } = await supabase.rpc('seller_mark_packed', { p_order: orderId, p_packed: packed })
-  if (error) throw new Error(notSetUp(error) ? 'Pickups are not set up yet. Ask Pinkish to run the seller update.' : fail(error, 'Could not update the order. Try again.').message)
+  if (error) throw new Error(notSetUp(error) ? 'Pickups are not set up yet. Ask Everymarkt to run the seller update.' : fail(error, 'Could not update the order. Try again.').message)
 }
 export async function confirmPickup(orderId, code) {
   need()
   const c = String(code || '').replace(/\D/g, '')
   if (c.length !== 4) throw new Error('Enter the 4-digit code the rider tells you.')
   const { data, error } = await supabase.rpc('seller_confirm_pickup', { p_order: orderId, p_code: c })
-  if (error) throw new Error(notSetUp(error) ? 'Pickups are not set up yet. Ask Pinkish to run the seller update.' : fail(error, 'Could not check the code. Try again.').message)
-  if (data === 'wrong') throw new Error('That code is not right. Do not hand over the parcel. Ask the rider to check the code in the Pinkish rider app.')
-  if (data === 'locked') throw new Error('Too many wrong codes. Keep the parcel and contact Pinkish support.')
+  if (error) throw new Error(notSetUp(error) ? 'Pickups are not set up yet. Ask Everymarkt to run the seller update.' : fail(error, 'Could not check the code. Try again.').message)
+  if (data === 'wrong') throw new Error('That code is not right. Do not hand over the parcel. Ask the rider to check the code in the Everymarkt rider app.')
+  if (data === 'locked') throw new Error('Too many wrong codes. Keep the parcel and contact Everymarkt support.')
   if (data === 'closed') throw new Error('This order was cancelled. Keep the parcel.')
 }
 
-// ---------------- Seller rules set by Pinkish (admin) ----------------
+// ---------------- Seller rules set by Everymarkt (admin) ----------------
 export const OPS0 = { mode: 'pickup', hub_address: '', hours: 'Sat–Thu, 10am–6pm', pack_hours: 24, commission: 10, notice: '' }
 export async function getSellerOps() {
   if (!supabase) return OPS0
@@ -288,16 +288,16 @@ export async function setShopLocation(shop, lat, lng) {
   const a = Math.round(+lat * 1e6) / 1e6, b = Math.round(+lng * 1e6) / 1e6
   if (!Number.isFinite(a) || !Number.isFinite(b) || a < 20 || a > 27 || b < 88 || b > 93) throw new Error('Move the pin to your shop in Bangladesh.')
   const { data, error } = await supabase.from('shops').update({ lat: a, lng: b }).eq('id', shop.id).select().single()
-  if (error) throw new Error(/lat|lng|column/i.test(error.message) ? 'Shop pins are not set up yet. Ask Pinkish to run supabase-delivery-zones.sql.' : fail(error, 'Could not save your location. Try again.').message)
+  if (error) throw new Error(/lat|lng|column/i.test(error.message) ? 'Shop pins are not set up yet. Ask Everymarkt to run supabase-delivery-zones.sql.' : fail(error, 'Could not save your location. Try again.').message)
   return data
 }
-// Where the Pinkish rider is while they come to collect this order (null when not on the way)
+// Where the Everymarkt rider is while they come to collect this order (null when not on the way)
 export async function riderLocation(orderId) {
   if (!supabase) return null
   try { const { data, error } = await supabase.rpc('seller_rider_location', { p_order: String(orderId) }); return error ? null : data || null } catch { return null }
 }
 // ---------------- v5: shop coupons + Pathao direct pickup (supabase-marketplace-v5.sql) ----------------
-// Coupon discount on this shop's items and Pathao pickups booked by Pinkish. null = update not installed yet.
+// Coupon discount on this shop's items and Pathao pickups booked by Everymarkt. null = update not installed yet.
 export async function sellerExtras() {
   if (!supabase) return null
   try { const { data, error } = await supabase.rpc('seller_extras'); return error ? (notSetUp(error) ? null : []) : (data || []) } catch { return null }
@@ -306,7 +306,7 @@ export async function courierHanded(orderId) {
   need()
   const { data, error } = await supabase.rpc('seller_courier_handed', { p_order: String(orderId) })
   if (error) throw fail(error, 'Could not update the order. Try again.')
-  if (data === 'none') throw new Error('This pickup is already marked, or Pinkish changed it. Refresh the page.')
+  if (data === 'none') throw new Error('This pickup is already marked, or Everymarkt changed it. Refresh the page.')
 }
 const CCOLS = 'id,code,title,kind,value,max_discount,min_order,starts_at,ends_at,max_uses,per_user,is_public,active,used_count,created_at'
 export async function myCoupons(shopId) {
@@ -335,7 +335,7 @@ export async function saveCoupon(shop, f, existing) {
   const row = { code, title: s(f.title, 60) || null, kind, value, min_order: min, max_discount: maxD, max_uses: uses, per_user: 1, ends_at: ends ? ends.toISOString() : null, is_public: f.is_public !== false, active: f.active !== false }
   const q = existing ? supabase.from('coupons').update(row).eq('id', existing.id) : supabase.from('coupons').insert({ ...row, shop_id: shop.id })
   const { data, error } = await q.select(CCOLS).single()
-  if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'That code is already used on Pinkish. Choose another one.' : notSetUp(error) ? 'Coupons are not set up yet. Ask Pinkish to run the v5 update.' : fail(error, 'Could not save the coupon.').message)
+  if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'That code is already used on Everymarkt. Choose another one.' : notSetUp(error) ? 'Coupons are not set up yet. Ask Everymarkt to run the v5 update.' : fail(error, 'Could not save the coupon.').message)
   return data
 }
 export async function setCouponActive(c, active) {

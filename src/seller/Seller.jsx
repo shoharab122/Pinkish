@@ -10,7 +10,7 @@ const when = d => { try { return new Date(d).toLocaleString('en-BD', { dateStyle
 const msg = e => e?.message || 'Something went wrong. Please try again.'
 const ago = d => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 6e4)); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.floor(m / 60) + 'h ago' : Math.floor(m / 1440) + 'd ago' }
 const dur = ms => { const m = Math.round(Math.abs(ms) / 6e4); return m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : Math.floor(m / 1440) + 'd ' + Math.floor((m % 1440) / 60) + 'h' }
-const CONTACT_WARN = 'Phone numbers, WhatsApp and links are not allowed. Customers order and pay through Pinkish.'
+const CONTACT_WARN = 'Phone numbers, WhatsApp and links are not allowed. Customers order and pay through Everymarkt.'
 const okEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim())
 const strength = p => (p.length >= 8) + (/[a-z]/.test(p) && /[A-Z]/.test(p)) + /\d/.test(p) + (/[^A-Za-z0-9]/.test(p) || p.length >= 12)
 const toLocalInput = x => { const d = new Date(x); if (isNaN(d)) return ''; d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16) }
@@ -116,7 +116,7 @@ function Auth({ onUser, lock }) {
           // Email limit hit, or this email already has an account (e.g. a customer account): log in with the password they typed and carry on to create the shop.
           try { u = await signIn(email, f.password) } catch (y) {
             if (/confirm your email/i.test(msg(y))) throw new Error('Your account already exists but the email is not confirmed yet. Open the confirmation link we sent you, then log in here.')
-            if (x.code === 'exists') { setEx(true); throw new Error('This email already has a Pinkish account, but the password you typed is not its password. Go back, type that account\'s password, or reset it.') }
+            if (x.code === 'exists') { setEx(true); throw new Error('This email already has an Everymarkt account, but the password you typed is not its password. Go back, type that account\'s password, or reset it.') }
             throw x
           }
         }
@@ -140,13 +140,13 @@ function Auth({ onUser, lock }) {
   return (
     <div className="sa">
       <aside className="sa-hero">
-        <div className="sa-brand"><span className="sa-lg"><img className="bmk" src="/logo-mark.webp?v=2" width="30" height="30" alt="" decoding="async" /></span>Pinkish <span>Seller Centre</span></div>
-        <h1>Grow your business on Pinkish</h1>
+        <div className="sa-brand"><span className="sa-lg"><img className="bmk" src="/logo-mark.webp?v=4" width="30" height="30" alt="" decoding="async" /></span>Everymarkt <span>Seller Centre</span></div>
+        <h1>Grow your business on Everymarkt</h1>
         <p>Open your shop, list your products and reach customers across Bangladesh.</p>
         <ul>
           <li><i><Ico n="shield" s={22} /></i><span><b>A verified marketplace</b>Every shop is checked, so customers trust you.</span></li>
           <li><i><Ico n="box" s={22} /></i><span><b>List in minutes</b>Add photos, prices and stock from your phone.</span></li>
-          <li><i><Ico n="receipt" s={22} /></i><span><b>Sell, we deliver</b>Track every sale. Pinkish handles packing and delivery.</span></li>
+          <li><i><Ico n="receipt" s={22} /></i><span><b>Sell, we deliver</b>Track every sale. Everymarkt handles packing and delivery.</span></li>
         </ul>
       </aside>
       <main className="sa-main"><div className="sa-card">
@@ -179,7 +179,7 @@ function Auth({ onUser, lock }) {
           {(mode === 'in' || up1) && <>
             <div className="sa-or"><span>or</span></div>
             <button type="button" className="sl-btn ghost sa-google" onClick={google}><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z" /><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>Continue with Google</button>
-            {up1 && <p className="sl-mut" style={{ textAlign: 'center', margin: '8px 0 0', fontSize: 12.5 }}>Already shop on Pinkish with your Gmail? Continue with Google, then add your shop details.</p>}
+            {up1 && <p className="sl-mut" style={{ textAlign: 'center', margin: '8px 0 0', fontSize: 12.5 }}>Already shop on Everymarkt with your Gmail? Continue with Google, then add your shop details.</p>}
           </>}
           <p className="sa-alt">{mode === 'in' && <a href="#" onClick={e => { e.preventDefault(); sw('forgot') }}>Forgot your password?</a>}{mode === 'forgot' && <a href="#" onClick={e => { e.preventDefault(); sw('in') }}>Back to login</a>}</p>
           {mode === 'up' && <Steps at={step - 1} />}
@@ -357,8 +357,8 @@ function StockStep({ p, onSave }) {
 
 const share = async (p, say) => {
   const url = productUrl(p); if (!url) return
-  try { if (navigator.share) { await navigator.share({ title: p.name, text: `${p.name} · ${taka(p.price)} on Pinkish`, url }); return } } catch (e) { if (e?.name === 'AbortError') return }
-  try { await navigator.clipboard.writeText(url); say('Product link copied. Share it to bring customers to your Pinkish page.') } catch { say(url) }
+  try { if (navigator.share) { await navigator.share({ title: p.name, text: `${p.name} · ${taka(p.price)} on Everymarkt`, url }); return } } catch (e) { if (e?.name === 'AbortError') return }
+  try { await navigator.clipboard.writeText(url); say('Product link copied. Share it to bring customers to your Everymarkt page.') } catch { say(url) }
 }
 const PTile = memo(function PTile({ p, sold, saved, act, restock }) {
   const on = p.is_active !== false, deal = dealLive(p)
@@ -436,7 +436,7 @@ function Questions({ rows, reload, say }) {
   return (
     <>
       <div className="sl-head"><div><h2>Customer questions</h2><p className="sl-mut">{open.length ? `${open.length} waiting for your answer. Quick answers sell more. ` : 'You are all caught up. '}Answers are public on the product page.</p></div></div>
-      <div className="sl-note"><span aria-hidden="true"><Ico n="shield" s={22} /></span><p><b>Answer here, never outside Pinkish.</b> Phone numbers, WhatsApp and links are blocked. Sharing them can get your shop suspended.</p></div>
+      <div className="sl-note"><span aria-hidden="true"><Ico n="shield" s={22} /></span><p><b>Answer here, never outside Everymarkt.</b> Phone numbers, WhatsApp and links are blocked. Sharing them can get your shop suspended.</p></div>
       {err && <div className="sl-err" role="alert">{err}</div>}
       <div className="sl-seg" role="tablist" aria-label="Questions"><button role="tab" aria-selected={f === 'open'} className={f === 'open' ? 'on' : ''} onClick={() => setF('open')}>To answer<em>{open.length}</em></button><button role="tab" aria-selected={f === 'done'} className={f === 'done' ? 'on' : ''} onClick={() => setF('done')}>Answered<em>{rows.length - open.length}</em></button></div>
       {!list.length ? <div className="sl-empty"><i><Ico n="chat" s={34} /></i><b>{f === 'open' ? 'Nothing to answer' : 'No answers yet'}</b><p>When a customer asks about one of your products, it shows up here.</p></div> : list.map(q => {
@@ -467,18 +467,18 @@ function Returns({ onCount }) {
   const list = useMemo(() => (rows || []).filter(r => (f === 'open' ? openRet(r) : r.status === f)).sort((a, b) => needsYou(b) - needsYou(a)), [rows, f])
   const respond = async (r, response) => {
     const n = (note[r.id] || '').trim()
-    if (response === 'dispute' && n.length < 5) return setErr('Tell Pinkish why you disagree (at least 5 characters).')
+    if (response === 'dispute' && n.length < 5) return setErr('Tell Everymarkt why you disagree (at least 5 characters).')
     setBusy(r.id); setErr(''); setOk('')
-    try { await respondReturn(r.id, response, n); setOk(response === 'agree' ? 'Thanks. Pinkish will handle the pick-up and the refund.' : 'Sent. Pinkish will review your note before deciding.'); setEdit(e => ({ ...e, [r.id]: false })); await load() } catch (x) { setErr(msg(x)) }
+    try { await respondReturn(r.id, response, n); setOk(response === 'agree' ? 'Thanks. Everymarkt will handle the pick-up and the refund.' : 'Sent. Everymarkt will review your note before deciding.'); setEdit(e => ({ ...e, [r.id]: false })); await load() } catch (x) { setErr(msg(x)) }
     setBusy('')
   }
   if (rows === null) return <p className="sl-mut">Loading…</p>
   return (
     <>
-      <div className="sl-note"><span aria-hidden="true"><Ico n="ret" s={22} /></span><p><b>Pinkish handles returns for you.</b> We collect the item and refund the customer. Tell us if you agree, or dispute with a short note, so we can decide fairly.</p></div>
+      <div className="sl-note"><span aria-hidden="true"><Ico n="ret" s={22} /></span><p><b>Everymarkt handles returns for you.</b> We collect the item and refund the customer. Tell us if you agree, or dispute with a short note, so we can decide fairly.</p></div>
       {err && <div className="sl-err" role="alert">{err}</div>}{ok && <div className="sl-ok" role="status">{ok}</div>}
       <div className="sl-seg" role="tablist" aria-label="Return status">{RF.map(([k, l]) => <button key={k} role="tab" aria-selected={f === k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{l}<em>{cnt[k]}</em></button>)}</div>
-      {!list.length ? <div className="sl-empty"><i><Ico n="ret" s={34} /></i><b>{f === 'open' ? 'No open returns' : 'Nothing here'}</b><p>{f === 'open' ? 'When a customer asks to return one of your products, it shows up here.' : 'Returns move here once Pinkish closes them.'}</p></div>
+      {!list.length ? <div className="sl-empty"><i><Ico n="ret" s={34} /></i><b>{f === 'open' ? 'No open returns' : 'Nothing here'}</b><p>{f === 'open' ? 'When a customer asks to return one of your products, it shows up here.' : 'Returns move here once Everymarkt closes them.'}</p></div>
         : list.map(r => {
           const [lb, cls] = RST[r.status] || RST.requested, canAct = r.status === 'requested' || r.status === 'approved', showForm = canAct && (!r.seller_response || edit[r.id])
           return <div className={'sl-ord sl-ret ' + r.status + (needsYou(r) ? ' need' : '')} key={r.id}>
@@ -487,9 +487,9 @@ function Returns({ onCount }) {
             <ul>{(r.items || []).map((i, k) => <li key={k}>{i.name}{i.variant && i.variant !== 'Standard' ? ` (${i.variant})` : ''} × {i.qty}</li>)}</ul>
             <div className="sl-why"><b>{r.reason}</b>{r.details && <p>{r.details}</p>}</div>
             {r.seller_response && !edit[r.id] && <div className={'sl-resp ' + r.seller_response}><b>{r.seller_response === 'agree' ? '✓ You agreed' : '⚑ You disputed'}</b>{r.seller_note && <p>{r.seller_note}</p>}{canAct && <button type="button" className="sl-btn ghost sm" onClick={() => setEdit(e => ({ ...e, [r.id]: true }))}>Change</button>}</div>}
-            {r.admin_note && <div className="sl-resp admin"><b>Pinkish</b><p>{r.admin_note}</p></div>}
+            {r.admin_note && <div className="sl-resp admin"><b>Everymarkt</b><p>{r.admin_note}</p></div>}
             {showForm && <div className="sl-rf">
-              <textarea rows={2} maxLength={400} placeholder="Note for Pinkish (needed to dispute)" value={note[r.id] ?? r.seller_note ?? ''} onChange={e => setNote(n => ({ ...n, [r.id]: e.target.value }))} />
+              <textarea rows={2} maxLength={400} placeholder="Note for Everymarkt (needed to dispute)" value={note[r.id] ?? r.seller_note ?? ''} onChange={e => setNote(n => ({ ...n, [r.id]: e.target.value }))} />
               <div className="sl-acts"><button className="sl-btn sm" disabled={busy === r.id} onClick={() => respond(r, 'agree')}>{busy === r.id ? 'Saving…' : 'Agree'}</button><button className="sl-btn bad sm" disabled={busy === r.id} onClick={() => respond(r, 'dispute')}>Dispute</button>{edit[r.id] && <button className="sl-btn ghost sm" onClick={() => setEdit(e => ({ ...e, [r.id]: false }))}>Cancel</button>}</div></div>}
           </div>
         })}
@@ -497,25 +497,25 @@ function Returns({ onCount }) {
   )
 }
 
-// ---------------- Orders: pack → hand to the Pinkish rider → delivered ----------------
+// ---------------- Orders: pack → hand to the Everymarkt rider → delivered ----------------
 // Sellers never see the customer (no name, phone or address). They only see where to send the parcel.
-const STG = { pack: ['To pack', 'st0'], ready: ['Ready for pickup', 'st1'], handed: ['With Pinkish', 'st2'], done: ['Delivered', 'approved'], cancel: ['Cancelled', 'rejected'] }
+const STG = { pack: ['To pack', 'st0'], ready: ['Ready for pickup', 'st1'], handed: ['With Everymarkt', 'st2'], done: ['Delivered', 'approved'], cancel: ['Cancelled', 'rejected'] }
 const OTABS = ['pack', 'ready', 'handed', 'done', 'cancel']
 const stageOf = (o, h) => o.status === 4 || h?.status === 'cancelled' ? 'cancel' : o.status === 3 ? 'done' : (o.status || 0) >= 2 || h?.status === 'picked' || o.ship?.ship_status === 'handed' ? 'handed' : h?.status === 'packed' ? 'ready' : 'pack'
 const earn = (o, ops) => Math.max(0, Number(o.subtotal || 0) - Number(o.shop_discount || 0)) * (1 - (Number(ops.commission) || 0) / 100)
 
-// Where the seller sends the parcel: set by Pinkish in the admin (Merchants → Seller rules)
+// Where the seller sends the parcel: set by Everymarkt in the admin (Merchants → Seller rules)
 function SendTo({ ops, shop, compact, open }) {
   const drop = ops.mode === 'dropoff'
   return <div className={'sl-send' + (compact ? ' cmp' : '')}>
     <span className="ic" aria-hidden="true"><Ico n={drop ? 'store' : 'truck'} s={22} /></span>
     <div>
       <small>Where to send your products</small>
-      <b>{drop ? 'Drop off at the Pinkish hub' : 'A Pinkish rider collects from you'}</b>
-      <p>{drop ? (ops.hub_address || 'Pinkish will tell you the hub address.') : 'Pickup address: ' + (shop.address || 'your shop address')}{ops.hours ? ' · ' + ops.hours : ''}</p>
-      {!compact && <details className="sl-hw" open={open}><summary>How handover works</summary><ol className="sl-how"><li>Pack the items and tap <b>Mark packed</b>.</li><li>{drop ? 'Bring the parcel to the hub.' : 'Wait for the Pinkish rider.'} Ask for the <b>4-digit pickup code</b>.</li><li>Enter the code. Only hand the parcel over if the code is accepted.</li></ol>
-        <p className="sl-rule"><Ico n="truck" s={14} />Orders outside Chattogram: Pinkish may book <b>Pathao</b> to collect from you directly. The order then shows a consignment ID. Hand that parcel only to the Pathao rider and tap <b>Handed to Pathao</b>.</p>
-        <p className="sl-rule"><Ico n="lock" s={14} />Never give a parcel to the customer or anyone else, and never sell outside Pinkish. Pinkish delivers every order.</p></details>}
+      <b>{drop ? 'Drop off at the Everymarkt hub' : 'An Everymarkt rider collects from you'}</b>
+      <p>{drop ? (ops.hub_address || 'Everymarkt will tell you the hub address.') : 'Pickup address: ' + (shop.address || 'your shop address')}{ops.hours ? ' · ' + ops.hours : ''}</p>
+      {!compact && <details className="sl-hw" open={open}><summary>How handover works</summary><ol className="sl-how"><li>Pack the items and tap <b>Mark packed</b>.</li><li>{drop ? 'Bring the parcel to the hub.' : 'Wait for the Everymarkt rider.'} Ask for the <b>4-digit pickup code</b>.</li><li>Enter the code. Only hand the parcel over if the code is accepted.</li></ol>
+        <p className="sl-rule"><Ico n="truck" s={14} />Orders outside Chattogram: Everymarkt may book <b>Pathao</b> to collect from you directly. The order then shows a consignment ID. Hand that parcel only to the Pathao rider and tap <b>Handed to Pathao</b>.</p>
+        <p className="sl-rule"><Ico n="lock" s={14} />Never give a parcel to the customer or anyone else, and never sell outside Everymarkt. Everymarkt delivers every order.</p></details>}
     </div>
   </div>
 }
@@ -529,16 +529,16 @@ function printSlip(o, shop) {
   if (!w) { f.remove(); return false }
   setTimeout(() => f.remove(), 60000)
   const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-  w.document.write(`<!doctype html><title>Packing slip #${e(o.order_no)}</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#2a1a3a}h1{font-size:22px;margin:0}small{color:#777}.no{font:700 34px monospace;letter-spacing:2px;margin:10px 0;padding:10px;border:3px dashed #8e2a8c;text-align:center;border-radius:12px}table{width:100%;border-collapse:collapse;margin:12px 0}td{padding:8px 4px;border-bottom:1px solid #eee}td:last-child{text-align:right;font-weight:700}.ft{margin-top:18px;padding:10px;border-radius:10px;background:#f6effa;font-size:12px}</style>
-  <h1>Pinkish · packing slip</h1><small>${e(shop.name)} · ${e(when(o.created_at))}</small><div class="no">#${e(o.order_no)}</div>
+  w.document.write(`<!doctype html><title>Packing slip #${e(o.order_no)}</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#1f1b18}h1{font-size:22px;margin:0}small{color:#777}.no{font:700 34px monospace;letter-spacing:2px;margin:10px 0;padding:10px;border:3px dashed #d9480f;text-align:center;border-radius:12px}table{width:100%;border-collapse:collapse;margin:12px 0}td{padding:8px 4px;border-bottom:1px solid #eee}td:last-child{text-align:right;font-weight:700}.ft{margin-top:18px;padding:10px;border-radius:10px;background:#faf3ef;font-size:12px}</style>
+  <h1>Everymarkt · packing slip</h1><small>${e(shop.name)} · ${e(when(o.created_at))}</small><div class="no">#${e(o.order_no)}</div>
   <table>${(o.lines || []).map(l => `<tr><td>☐ ${e(l.name)}${l.variant && l.variant !== 'Standard' ? ' (' + e(l.variant) + ')' : ''}</td><td>× ${e(l.qty)}</td></tr>`).join('')}</table>
-  <div class="ft">Hand this parcel ONLY to a Pinkish rider who tells you the correct pickup code. Pinkish delivers to the customer.</div>`)
+  <div class="ft">Hand this parcel ONLY to an Everymarkt rider who tells you the correct pickup code. Everymarkt delivers to the customer.</div>`)
   w.document.close()
   setTimeout(() => { try { w.focus(); w.print() } catch { /* printing unavailable */ } }, 250)
   return true
 }
 
-// The Pinkish rider on the map while they come to collect this parcel (only when a rider-app job is on its way)
+// The Everymarkt rider on the map while they come to collect this parcel (only when a rider-app job is on its way)
 function RiderComing({ o, shop, on }) {
   const r = usePoll(() => riderLocation(o.id), 10000, on, [o.id])
   if (!r || !okLL(r.lat, r.lng)) return null
@@ -548,7 +548,7 @@ function RiderComing({ o, shop, on }) {
     {!me && <p className="sl-mut">Set your pickup pin in Shop settings so riders find you faster.</p>}</div>
 }
 
-// Pinkish booked Pathao to collect this parcel straight from the shop. The seller never sees the customer.
+// Everymarkt booked Pathao to collect this parcel straight from the shop. The seller never sees the customer.
 function PathaoPickup({ o, x, stage, say, onHanded }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const done = x.ship_status === 'handed', url = safeUrl(x.tracking_url)
@@ -561,9 +561,9 @@ function PathaoPickup({ o, x, stage, say, onHanded }) {
   return <div className={'sl-ptao' + (done ? ' dn' : '')}>
     <div className="sl-ptao-h"><span className="ic"><Ico n="truck" s={18} /></span><span><small>{done ? 'Handed to courier' : `${x.courier || 'Pathao'} collects from your shop`}</small><b>{x.courier || 'Pathao'} · {x.consignment_id || 'booking…'}</b></span>{url && <a className="sl-btn ghost sm" href={url} target="_blank" rel="noopener noreferrer">Track</a>}</div>
     {!done && <ol className="sl-how"><li>Pack the parcel{stage === 'pack' ? ' and tap Mark packed' : ''}. Write <b>#{o.order_no}</b> and <b>{x.consignment_id}</b> on it.</li><li>Give it only to the {x.courier || 'Pathao'} rider who asks for this consignment ID.</li><li>Tap <b>Handed to {x.courier || 'Pathao'}</b>.</li></ol>}
-    {x.note && <p className="sl-mut">Note from Pinkish: {x.note}</p>}
+    {x.note && <p className="sl-mut">Note from Everymarkt: {x.note}</p>}
     {err && <div className="sl-err" role="alert">{err}</div>}
-    {done ? <p className="sl-okline"><Ico n="check" s={16} />Handed {x.handed_at ? when(x.handed_at) : ''}. Pinkish tracks the delivery.</p>
+    {done ? <p className="sl-okline"><Ico n="check" s={16} />Handed {x.handed_at ? when(x.handed_at) : ''}. Everymarkt tracks the delivery.</p>
       : <button type="button" className="sl-btn" disabled={busy || stage === 'pack'} onClick={go}><Ico n="truck" s={17} />{busy ? 'Saving…' : stage === 'pack' ? 'Mark packed first' : `Handed to ${x.courier || 'Pathao'}`}</button>}
   </div>
 }
@@ -590,20 +590,20 @@ const SOrder = memo(function SOrder({ o, h, stage, ops, hoOn, img, shop, onPack,
     {o.ship?.consignment_id && (stage === 'pack' || stage === 'ready') && <PathaoPickup o={o} x={o.ship} stage={stage} say={say} onHanded={reload} />}
     {stage === 'pack' && <div className="sl-oact">
       {hoOn ? <button className="sl-btn" disabled={busy} onClick={() => { if (!all && !confirm('Not every item is ticked. Mark the parcel packed anyway?')) return; run(async () => { await onPack(o, true); say(`#${o.order_no} is packed. ${ops.mode === 'dropoff' ? 'Bring it to the hub.' : 'A rider will collect it.'}`) }) }}><Ico n="pkg" s={18} />{busy ? 'Saving…' : 'Mark packed & ready'}</button>
-        : <p className="sl-mut">Pack it now. Pinkish will collect it and update the status.</p>}
+        : <p className="sl-mut">Pack it now. Everymarkt will collect it and update the status.</p>}
       <button className="sl-btn ghost sm" onClick={() => { if (!printSlip(o, shop)) say('Printing is not available on this device.') }}><Ico n="print" s={15} />Packing slip</button>
     </div>}
     {stage === 'ready' && !o.ship?.consignment_id && <div className="sl-hand">
       <RiderComing o={o} shop={shop} on={hoOn && ops.mode !== 'dropoff'} />
-      {h?.rider_name ? <div className="sl-rider"><span className="ic"><Ico n="truck" s={18} /></span><span><small>Pinkish rider</small><b>{h.rider_name}</b></span>{telHref(h.rider_phone) && <a className="sl-btn ghost sm" href={telHref(h.rider_phone)}><Ico n="phone" s={15} />Call rider</a>}</div>
-        : <p className="sl-mut"><Ico n="clock" s={14} /> {ops.mode === 'dropoff' ? 'Bring the parcel to the hub. Staff there will give you the code.' : 'Pinkish is assigning a rider. You will get a notification.'}</p>}
-      <form className="sl-code" onSubmit={e => { e.preventDefault(); run(async () => { await onConfirm(o, code); setCode(''); say(`#${o.order_no} handed to Pinkish ✓`) }) }}>
+      {h?.rider_name ? <div className="sl-rider"><span className="ic"><Ico n="truck" s={18} /></span><span><small>Everymarkt rider</small><b>{h.rider_name}</b></span>{telHref(h.rider_phone) && <a className="sl-btn ghost sm" href={telHref(h.rider_phone)}><Ico n="phone" s={15} />Call rider</a>}</div>
+        : <p className="sl-mut"><Ico n="clock" s={14} /> {ops.mode === 'dropoff' ? 'Bring the parcel to the hub. Staff there will give you the code.' : 'Everymarkt is assigning a rider. You will get a notification.'}</p>}
+      <form className="sl-code" onSubmit={e => { e.preventDefault(); run(async () => { await onConfirm(o, code); setCode(''); say(`#${o.order_no} handed to Everymarkt ✓`) }) }}>
         <label><span>Pickup code from the rider</span><input inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={4} placeholder="••••" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} aria-label="4-digit pickup code" /></label>
         <button className="sl-btn" disabled={busy || code.length !== 4}><Ico n="key" s={17} />{busy ? 'Checking…' : 'Confirm handover'}</button>
       </form>
       <button type="button" className="sa-back" disabled={busy} onClick={() => run(() => onPack(o, false))}>Not packed yet? Undo</button>
     </div>}
-    {stage === 'handed' && <p className="sl-okline"><Ico n="check" s={16} />{o.ship?.ship_status === 'handed' ? `Handed to ${o.ship.courier || 'Pathao'} · ${o.ship.consignment_id}` : 'Handed to Pinkish'}{(o.ship?.handed_at || h?.picked_at) ? ' · ' + when(o.ship?.handed_at || h.picked_at) : ''}. We are delivering it.</p>}
+    {stage === 'handed' && <p className="sl-okline"><Ico n="check" s={16} />{o.ship?.ship_status === 'handed' ? `Handed to ${o.ship.courier || 'Pathao'} · ${o.ship.consignment_id}` : 'Handed to Everymarkt'}{(o.ship?.handed_at || h?.picked_at) ? ' · ' + when(o.ship?.handed_at || h.picked_at) : ''}. We are delivering it.</p>}
     {stage === 'done' && <p className="sl-okline"><Ico n="wallet" s={16} />Delivered · your payout {taka(earn(o, ops))}</p>}
     {stage === 'cancel' && <p className="sl-mut">This order was cancelled. If you already packed it, keep the items in stock.</p>}
   </article>
@@ -623,13 +623,13 @@ function Orders({ orders, ho, hoOn, ops, shop, img, reload, say, err }) {
   const csv = () => {
     const c = v => { v = String(v ?? ''); if (/^[=+\-@\t\r|]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"' }
     const out = [['Order', 'Date', 'Items', 'Status', 'Sales', 'Shop coupon', 'Courier', 'Your payout'], ...rows.map(r => [r.o.order_no, r.o.created_at, (r.o.lines || []).map(l => `${l.name}${l.variant ? ' (' + l.variant + ')' : ''} x${l.qty}`).join('; '), STG[r.stage][0], r.o.subtotal, r.o.shop_discount || 0, r.o.ship?.consignment_id ? (r.o.ship.courier || 'Pathao') + ' ' + r.o.ship.consignment_id : '', Math.round(earn(r.o, ops))])]
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(c).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `pinkish-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(r => r.map(c).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `everymarkt-orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
   if (orders === null) return <div className="sl-skel tall" />
   return (
     <>
       <SendTo ops={ops} shop={shop} open={!orders.length} />
-      {!hoOn && <div className="sl-ok">Pinkish will collect your orders and update their status here.</div>}
+      {!hoOn && <div className="sl-ok">Everymarkt will collect your orders and update their status here.</div>}
       {err && <div className="sl-err" role="alert">{err}</div>}
       <div className="sl-otabs" role="tablist" aria-label="Order status">{OTABS.map(k => <button key={k} role="tab" aria-selected={tab === k} className={'s-' + k + (tab === k ? ' on' : '')} onClick={() => setT(k)}><b>{cnt[k]}</b><span>{STG[k][0]}</span></button>)}</div>
       {orders.length > 0 && <div className="sl-tools"><label className="sl-search"><Ico n="search" s={18} /><input type="search" inputMode="search" enterKeyHint="search" placeholder="Search order number or product" aria-label="Search orders" value={q} onChange={e => setQ(e.target.value)} /></label><button className="sl-btn ghost sm" onClick={csv}><Ico n="dl" s={15} />CSV</button></div>}
@@ -644,7 +644,7 @@ function Orders({ orders, ho, hoOn, ops, shop, img, reload, say, err }) {
 const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate() }
 function Ring({ v }) {
   const r = 34, c = 2 * Math.PI * r
-  return <svg className="sl-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r={r} fill="none" stroke="#efe6f7" strokeWidth="9" /><circle cx="40" cy="40" r={r} fill="none" stroke="url(#slg)" strokeWidth="9" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform="rotate(-90 40 40)" /><defs><linearGradient id="slg" x1="0" x2="1"><stop offset="0" stopColor="#8e2a8c" /><stop offset="1" stopColor="#e0457b" /></linearGradient></defs><text x="40" y="46" textAnchor="middle">{v}</text></svg>
+  return <svg className="sl-ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r={r} fill="none" stroke="#f7ece6" strokeWidth="9" /><circle cx="40" cy="40" r={r} fill="none" stroke="url(#slg)" strokeWidth="9" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform="rotate(-90 40 40)" /><defs><linearGradient id="slg" x1="0" x2="1"><stop offset="0" stopColor="#d9480f" /><stop offset="1" stopColor="#f05722" /></linearGradient></defs><text x="40" y="46" textAnchor="middle">{v}</text></svg>
 }
 function Overview({ shop, go, orders, ho, hoOn, ops, prods, qs, retN, followers, err }) {
   const s = useMemo(() => {
@@ -688,7 +688,7 @@ function Overview({ shop, go, orders, ho, hoOn, ops, prods, qs, retN, followers,
   return (
     <>
       {err && <div className="sl-err">{err}</div>}
-      {ops.notice && <div className="sl-notice"><span aria-hidden="true"><Ico n="bell" s={18} /></span><p><b>From Pinkish</b>{ops.notice}</p></div>}
+      {ops.notice && <div className="sl-notice"><span aria-hidden="true"><Ico n="bell" s={18} /></span><p><b>From Everymarkt</b>{ops.notice}</p></div>}
       <div className="sl-hero">
         <div>
           <span className="sl-hero-k">Total sales</span>
@@ -712,7 +712,7 @@ function Overview({ shop, go, orders, ho, hoOn, ops, prods, qs, retN, followers,
         </section>
         <section className="sl-card sl-pay"><h2>Payouts</h2>
           <div className="sl-payg"><div><span>Earned (delivered)</span><b>{taka(s.paid)}</b></div><div><span>Coming (in progress)</span><b>{taka(s.coming)}</b></div></div>
-          <p className="sl-mut">Estimate after Pinkish commission of {Number(ops.commission) || 0}%. Pinkish collects payment from the customer and pays you for delivered orders.</p>
+          <p className="sl-mut">Estimate after Everymarkt commission of {Number(ops.commission) || 0}%. Everymarkt collects payment from the customer and pays you for delivered orders.</p>
           {hoOn && <><h3 className="sl-sec">Where to send products</h3><SendTo ops={ops} shop={shop} compact /></>}
         </section>
       </div>
@@ -749,11 +749,11 @@ function PickupPin({ shop, onSaved }) {
   }
   const save = async () => { if (!pt) return setErr('Move the map so the pin sits on your shop.'); setBusy(true); setErr(''); setOk(''); try { onSaved(await setShopLocation(shop, pt.lat, pt.lng)); setOk('Pickup location saved. Riders navigate straight to it.'); setEdit(false) } catch (x) { setErr(msg(x)) } setBusy(false) }
   return <div className="sl-card sl-pin">
-    <div className="sl-head"><div><h2>Pickup location</h2><p className="sl-mut">Riders use this pin to find your shop. Only Pinkish sees it.</p></div>{has && !edit && <button type="button" className="sl-btn ghost sm" onClick={() => setEdit(true)}>Move pin</button>}</div>
+    <div className="sl-head"><div><h2>Pickup location</h2><p className="sl-mut">Riders use this pin to find your shop. Only Everymarkt sees it.</p></div>{has && !edit && <button type="button" className="sl-btn ghost sm" onClick={() => setEdit(true)}>Move pin</button>}</div>
     {err && <div className="sl-err" role="alert">{err}</div>}{ok && <div className="sl-ok" role="status">{ok}</div>}
     {edit ? <PinPicker value={pt} onChange={setPt} height={260} />
-      : <LiveMap markers={[{ id: 'shop', kind: 'shop', lat: shop.lat, lng: shop.lng, label: shop.name }, { id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Pinkish hub · ' + HUB.name }]} zone height={200} />}
-    {km != null && <p className={'sl-zone' + (km <= RIDER_KM ? ' in' : '')}><Ico n={km <= RIDER_KM ? 'truck' : 'pin'} s={15} />{kmTxt(km)} from the Pinkish hub ({HUB.name}){km <= RIDER_KM ? ' · inside the Pinkish rider zone' : ` · outside the ${RIDER_KM} km rider zone`}</p>}
+      : <LiveMap markers={[{ id: 'shop', kind: 'shop', lat: shop.lat, lng: shop.lng, label: shop.name }, { id: 'hub', kind: 'hub', lat: HUB.lat, lng: HUB.lng, label: 'Everymarkt hub · ' + HUB.name }]} zone height={200} />}
+    {km != null && <p className={'sl-zone' + (km <= RIDER_KM ? ' in' : '')}><Ico n={km <= RIDER_KM ? 'truck' : 'pin'} s={15} />{kmTxt(km)} from the Everymarkt hub ({HUB.name}){km <= RIDER_KM ? ' · inside the Everymarkt rider zone' : ` · outside the ${RIDER_KM} km rider zone`}</p>}
     {edit && <div className="sl-acts"><button type="button" className="sl-btn" disabled={busy || !pt} onClick={save}>{busy ? 'Saving…' : 'Save pickup location'}</button><button type="button" className="sl-btn ghost sm" disabled={gps} onClick={locate}><Ico n="pin" s={15} />{gps ? 'Finding you…' : 'Use my location'}</button>{has && <button type="button" className="sl-btn ghost sm" onClick={() => { setPt({ lat: +shop.lat, lng: +shop.lng }); setEdit(false) }}>Cancel</button>}</div>}
   </div>
 }
@@ -771,7 +771,7 @@ function ShopCoupons({ shop }) {
   const now = Date.now(), state = c => !c.active ? ['Off', 'pending'] : c.ends_at && new Date(c.ends_at) < now ? ['Ended', 'rejected'] : c.max_uses && c.used_count >= c.max_uses ? ['Used up', 'rejected'] : ['Live', 'approved']
   if (list === null) return <div className="sl-card sl-cps"><h2>Shop coupons</h2><p className="sl-mut">Loading…</p></div>
   return <div className="sl-card sl-cps">
-    <div className="sl-head"><div><h2>Shop coupons</h2><p className="sl-mut">Bring customers back with a discount on your items. Your shop pays the discount; Pinkish commission is on what the customer pays.</p></div>{!f && <button type="button" className="sl-btn sm" onClick={() => { setF({ ...CF0 }); setOk('') }}>+ New coupon</button>}</div>
+    <div className="sl-head"><div><h2>Shop coupons</h2><p className="sl-mut">Bring customers back with a discount on your items. Your shop pays the discount; Everymarkt commission is on what the customer pays.</p></div>{!f && <button type="button" className="sl-btn sm" onClick={() => { setF({ ...CF0 }); setOk('') }}>+ New coupon</button>}</div>
     {err && <div className="sl-err" role="alert">{err}</div>}{ok && <div className="sl-ok" role="status">{ok}</div>}
     {f && <form className="sl-cpf" onSubmit={save}>
       <div className="sl-row"><Field label="Code (customers type this)"><input value={f.code} onChange={e => setF(x => ({ ...x, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) }))} placeholder="EID50" disabled={!!f.id} required /></Field>
@@ -844,9 +844,9 @@ function ShopSettings({ shop, onSaved }) {
         <Inp label="Shop name" value={f.name} onChange={set('name')} maxLength={60} required />
         <Field label="About (shown to customers)"><textarea rows={3} value={f.description} onChange={e => set('description')(e.target.value)} maxLength={500} placeholder="What you sell and why customers love it" /></Field>
         {bad && <p className="sl-warn" role="alert"><Ico n="alert" s={15} />{CONTACT_WARN}</p>}
-        <div className="sl-row"><Inp label="Business phone (private, only Pinkish sees it)" type="tel" inputMode="numeric" value={f.phone} onChange={set('phone')} required /><Inp label="City" value={f.city} onChange={set('city')} /></div>
-        <Inp label="Pickup address (where the Pinkish rider collects)" value={f.address} onChange={set('address')} required />
-        <p className="sl-mut sl-vf-note"><Ico n="lock" s={15} /> Customers never see your phone or address. Pinkish handles every order, payment and delivery.</p>
+        <div className="sl-row"><Inp label="Business phone (private, only Everymarkt sees it)" type="tel" inputMode="numeric" value={f.phone} onChange={set('phone')} required /><Inp label="City" value={f.city} onChange={set('city')} /></div>
+        <Inp label="Pickup address (where the Everymarkt rider collects)" value={f.address} onChange={set('address')} required />
+        <p className="sl-mut sl-vf-note"><Ico n="lock" s={15} /> Customers never see your phone or address. Everymarkt handles every order, payment and delivery.</p>
         <button className="sl-btn" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
       </form>
     </div>
@@ -860,7 +860,7 @@ function Welcome({ shop, user }) {
   const close = () => { try { localStorage.setItem(key, '1') } catch { /* storage unavailable */ } setOn(false) }
   return <div className="sl-card sl-welcome">
     <h2><Ico n="sparkle" s={20} /> {shop.name} is verified!</h2>
-    <p className="sl-mut">Add products and they go live straight away. When an order comes in: pack it, mark it ready, and hand it only to the Pinkish rider with the right pickup code. Log in any time with {user?.email ? <b>{user.email}</b> : 'this account'}.</p>
+    <p className="sl-mut">Add products and they go live straight away. When an order comes in: pack it, mark it ready, and hand it only to the Everymarkt rider with the right pickup code. Log in any time with {user?.email ? <b>{user.email}</b> : 'this account'}.</p>
     <button className="sl-btn sm" onClick={close}>Got it</button>
   </div>
 }
@@ -939,7 +939,7 @@ function Dashboard({ shop, user, setShop, logout }) {
   return (
     <div className="slx app"><div className="shell">
       <nav className="sb" aria-label="Seller sections">
-        <div className="brand"><span className="bm"><img src="/logo-mark.webp?v=2" width="26" height="22" alt="" decoding="async" /></span><span className="bp">Pink</span><span className="bi">ish</span></div>
+        <div className="brand"><span className="bm"><img src="/logo-mark.webp?v=4" width="26" height="26" alt="" decoding="async" /></span><span className="bp">Every</span><span className="bi">markt</span></div>
         <div className="me"><span className="mav" aria-hidden="true">{shop.logo_url ? <img src={shop.logo_url} alt="" /> : initial(shop.name)}</span><b>{shop.name}</b><small>Seller Centre{D.followers ? ' · ' + D.followers + ' followers' : ''}</small></div>
         <div className="nv">{NAV.map(([k, l, ic, n]) => <button key={k} title={l} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><span className="ic" aria-hidden="true"><Ico n={ic} s={20} /></span><span className="lb">{l}</span>{n > 0 && <em aria-label={n + ' need attention'}>{n > 99 ? '99+' : n}</em>}</button>)}</div>
         <div className="sp" />
@@ -972,11 +972,11 @@ export default function Seller() {
 
   const uidRef = useRef(null)
   useEffect(() => {
-    document.title = 'Seller Centre · Pinkish'
+    document.title = 'Seller Centre · Everymarkt'
     try { sessionStorage.removeItem('pk_seller') } catch { /* storage unavailable */ }
     // private area: keep it out of search engines and give phones the right theme colour
     const meta = (name, content) => { let m = document.querySelector(`meta[name="${name}"]`); const had = !!m, old = m?.getAttribute('content'); if (!m) { m = document.createElement('meta'); m.name = name; document.head.appendChild(m) } m.setAttribute('content', content); return () => { if (had) m.setAttribute('content', old || ''); else m.remove() } }
-    const undo = [meta('robots', 'noindex,nofollow'), meta('theme-color', '#f7effb'), meta('referrer', 'strict-origin-when-cross-origin')]
+    const undo = [meta('robots', 'noindex,nofollow'), meta('theme-color', '#fbf3ef'), meta('referrer', 'strict-origin-when-cross-origin')]
     // session comes straight from local storage: no extra admin/profile lookups for sellers
     supabase?.auth.getSession().then(({ data }) => { const a = data?.session?.user; setUser(a ? { id: a.id, email: a.email, name: a.user_metadata?.full_name || a.email?.split('@')[0] || 'Seller', mobile: a.user_metadata?.phone || '' } : null) }).catch(() => setUser(null))
     const off = onAuthChange((u, ev) => {
@@ -1002,7 +1002,7 @@ export default function Seller() {
   if (shop && shop.status === 'approved') return <Dashboard shop={shop} user={user} setShop={setShop} logout={logout} />
   const top = (
     <div className="sl-top"><div className="sl-top-in">
-      <div className="sl-who"><span className="sl-logo" aria-label="Pinkish Seller Centre"><img className="bmk" src="/logo-mark.webp?v=2" width="34" height="34" alt="" decoding="async" /><span className="wm"><span className="bp">Pink</span><span className="bi">ish</span></span><em className="sl-tag">Seller</em></span>{shop && <span className="sl-shopname"><span className="sl-av">{shop.logo_url ? <img src={shop.logo_url} alt="" /> : initial(shop.name)}</span><span className="sl-mut">{shop.name}</span> <span className={'sl-badge ' + shop.status}>{shop.status}</span></span>}</div>
+      <div className="sl-who"><span className="sl-logo" aria-label="Everymarkt Seller Centre"><img className="bmk" src="/logo-mark.webp?v=4" width="34" height="34" alt="" decoding="async" /><span className="wm"><span className="bp">Every</span><span className="bi">markt</span></span><em className="sl-tag">Seller</em></span>{shop && <span className="sl-shopname"><span className="sl-av">{shop.logo_url ? <img src={shop.logo_url} alt="" /> : initial(shop.name)}</span><span className="sl-mut">{shop.name}</span> <span className={'sl-badge ' + shop.status}>{shop.status}</span></span>}</div>
       <div className="sl-acts"><a className="sl-btn ghost sm" href="/" style={{ textDecoration: 'none' }}>View store</a><button className="sl-btn ghost sm" onClick={logout}>Log out</button></div>
     </div></div>
   )

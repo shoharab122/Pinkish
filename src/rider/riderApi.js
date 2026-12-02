@@ -1,7 +1,7 @@
 import { supabase } from '../api.js'
 import { validNid, cleanNid } from '../lib/nid.js'
 
-// Pinkish Rider: every action goes through database functions (see supabase-riders.sql).
+// Everymarkt Rider: every action goes through database functions (see supabase-riders.sql).
 // Riders never read orders, customers or shops directly, so a tampered app can only do what the server allows.
 // The checks below just give a quick, friendly message; supabase-rider-hardening.sql adds the server guards.
 const s = (v, m = 200) => String(v ?? '').trim().slice(0, m)
@@ -11,7 +11,7 @@ const SETUP = /does not exist|schema cache|could not find the function/i
 const TECH = /violates|row-level|relation|column|syntax|permission denied|pgrst|null value|duplicate key|constraint|uuid|invalid input/i
 const fail = (e, fb = 'Something went wrong. Please try again.') => {
   const m = String(e?.message || e || '')
-  if (SETUP.test(m)) return new Error('The rider system is not set up yet. Ask Pinkish to run supabase-riders.sql.')
+  if (SETUP.test(m)) return new Error('The rider system is not set up yet. Ask Everymarkt to run supabase-riders.sql.')
   if (e?.name === 'AbortError' || /abort|timed? ?out/i.test(m)) return new Error('The connection is slow. Check your data and try again.')
   if (/failed to fetch|network|load failed/i.test(m)) return new Error('No internet connection. Check your data and try again.')
   if (/jwt|not authenticated|sign in again|refresh token/i.test(m)) return new Error('Please sign in again.')
@@ -112,7 +112,7 @@ export async function applyRider(uid, f, doc) {
 // connection never has a pile of identical requests in flight.
 const shared = fn => { let p = null; return () => p || (p = fn().finally(() => { p = null })) }
 export const getJobs = shared(() => rpc('rider_jobs', undefined, 'Could not load your jobs. Pull down or tap Refresh.').then(d => d || {})) // never null: the app would spin forever
-// Open jobs inside the 4 km Pinkish zone only (courier orders never show). Falls back to the old list until the SQL update runs.
+// Open jobs inside the 4 km Everymarkt zone only (courier orders never show). Falls back to the old list until the SQL update runs.
 export const getPool = shared(async function getPoolNow() {
   need()
   let r = await timed(supabase.rpc('rider_open_jobs_zone'))
@@ -143,9 +143,9 @@ export const failJob = (jid, why) => rpc('rider_fail', { p_id: id(jid), p_reason
 export async function deliverJob(jid, code, cash) {
   const c = Math.max(0, Math.round(Number(cash) || 0))
   const r = await rpc('rider_deliver', { p_id: id(jid), p_code: String(code || '').replace(/\D/g, '').slice(0, 4), p_cash: c }, 'Could not complete the delivery. Check your data and try again.', 30000)
-  if (r === 'wrong') throw new Error('That code is not right. Ask the customer to check the code in their Pinkish app or SMS.')
-  if (r === 'locked') throw new Error('Too many wrong codes. Keep the parcel and call Pinkish support.')
-  if (r === 'closed') throw new Error('This order was cancelled. Do not hand over the parcel. Bring it back to Pinkish.')
+  if (r === 'wrong') throw new Error('That code is not right. Ask the customer to check the code in their Everymarkt app or SMS.')
+  if (r === 'locked') throw new Error('Too many wrong codes. Keep the parcel and call Everymarkt support.')
+  if (r === 'closed') throw new Error('This order was cancelled. Do not hand over the parcel. Bring it back to Everymarkt.')
   return r
 }
 
