@@ -298,7 +298,7 @@ const LIQUID_CSS = `
 .auth .trust .ico{width:13px;height:13px}
 .auth-in>.lgcard,.auth-in>.tag,.auth-in>.sw,.auth-in>.trust{animation:up .55s var(--ease) both}
 .auth-in>.tag{animation-delay:.05s}.auth-in>.sw{animation-delay:.2s}.auth-in>.trust{animation-delay:.28s}
-.splash .lgcard{width:clamp(140px,42vw,176px);padding:16px 18px}
+.splash .lgcard{max-width:86vw}
 @media(max-height:700px){
  .auth{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
  .auth .lgcard{width:92px;padding:10px 12px;margin-bottom:6px;border-radius:24px}
@@ -576,6 +576,14 @@ function usePerf() {
     }
     return () => { document.removeEventListener('visibilitychange', vis); clearTimeout(boot); cancelAnimationFrame(raf) }
   }, [])
+}
+// Splash logo sizes are inline: they apply on the very first paint, so the logo card never
+// jumps or overflows while the app's extra styles are still being added after a refresh.
+const SPLASH = {
+  card: { width: 'auto', maxWidth: '86vw', minWidth: 0, padding: 'clamp(14px,4vw,20px) clamp(20px,6vw,30px)', margin: '0 auto 12px', boxSizing: 'border-box' },
+  lk: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 },
+  img: { display: 'block', width: 'clamp(60px,17vw,76px)', height: 'auto', aspectRatio: '1 / 1', objectFit: 'contain', borderRadius: '22%' },
+  wm: { display: 'block', fontSize: 'clamp(22px,6.6vw,30px)', fontWeight: 800, lineHeight: 1, letterSpacing: '-.5px', whiteSpace: 'nowrap' },
 }
 function useLiquid() {
   useEffect(() => {
@@ -2514,7 +2522,7 @@ export default function App() {
   const adminDo = async (fn, ok) => { if (!admin) return; try { await fn(); await load(); say(ok) } catch (e) { say(e?.message || 'Something went wrong. Try again.') } }
 
   let body
-  if (s === 'splash') return <div className="app"><div className="splash"><div className="lgcard"><div className="lk col" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="84" height="84" alt="" decoding="async" fetchpriority="high" /><span className="wm"><span className="bp">Every</span><span className="bi">markt</span></span></div></div><div>The marketplace for her</div><div className="sbar"><i /></div></div></div>
+  if (s === 'splash') return <div className="app"><div className="splash"><div className="lgcard sp-card" style={SPLASH.card}><div className="lk col" aria-label="Everymarkt" style={SPLASH.lk}><img className="bmk" src="/logo-mark.webp?v=4" width="76" height="76" alt="" decoding="async" fetchpriority="high" style={SPLASH.img} /><span className="wm" style={SPLASH.wm}><span className="bp">Every</span><span className="bi">markt</span></span></div></div><div>The marketplace for her</div><div className="sbar"><i /></div></div></div>
 
   if (s === 'ob') body = <Welcome onStart={() => tab('home')} onLogin={() => { tab('home'); goLogin() }} onSignup={() => { tab('home'); pending.current = null; setMode('signup'); go('auth') }} />
 
@@ -2998,7 +3006,7 @@ const MOTION_CSS = `
 /* lite mode used to paint the toast white on white */
 html.lite .toast{background:#1f1b18;color:#fff}
 /* splash: the logo card breathes in */
-.splash .lgcard{animation:wlArt .7s var(--lqs) both}
+/* (splash card animation removed: it restarted after the first paint and made the logo jump) */
 @media(prefers-reduced-motion:reduce){.nv-blob{transition:opacity .2s}.fly{display:none}}
 `
 
