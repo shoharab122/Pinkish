@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from './api'
 import { HUB, RIDER_KM, deliveryFor, kmTxt, okLL, havKm, modeOf, orderZone, ZONE, setDeliveryCfg, safeUrl, etaMin, seenAgo, fresh } from './lib/zone.js'
@@ -1118,44 +1118,59 @@ function BannerImpl({ shop, go, open, cats, prods }) {
 
 const Banner = memo(BannerImpl)
 
-// Liquid tab bar: one gradient "drop" glides between tabs. The edge in the direction of travel leads and the other
-// edge follows a moment later, so the drop stretches and settles like a liquid. Buttons that shift are FLIP-animated.
-// Only one small element moves; nothing in the page re-renders while it animates.
-const Nav = memo(({ s, count, tab, onSearch }) => {
+// Liquid tab bar: one highlight "drop" glides between tabs.
+// Smoothness: the drop and the buttons move with transform only (GPU compositor), so they keep gliding even while
+// the next page is being built. The tap updates the bar at once; the page switch renders as a low-priority
+// React transition right after, so the finger never waits for the page. All layout reads happen in one batch.
+const Nav = memo(({ s: sp, count, tab, onSearch }) => {
   const ref = useRef(null), blob = useRef(null), last = useRef({ i: -1, pos: null })
+  // the tab shown in the bar: changes instantly on tap, and follows the app when it moves on its own
+  const [s, setS] = useState(sp), [seen, setSeen] = useState(sp)
+  if (sp !== seen) { setSeen(sp); setS(sp) }
   const i = TABS.indexOf(s)
+  const go = useCallback(k => {
+    if (k === s) { document.querySelector('.main .scr')?.scrollTo({ top: 0, behavior: lite() ? 'auto' : 'smooth' }); return }
+    setS(k)
+    startTransition(() => tab(k))
+  }, [s, tab])
   useLayoutEffect(() => {
     const nav = ref.current, b = blob.current; if (!nav || !b) return
     const btns = [...nav.querySelectorAll('button[data-k]')]
-    const place = instant => {
-      const on = btns[TABS.indexOf(s)]
-      if (!on || !on.offsetWidth) { b.classList.remove('on'); return }
-      const l = on.offsetLeft, t = on.offsetTop
+    // one layout read for everything
+    const now = btns.map(x => [x.offsetLeft, x.offsetTop, x.offsetWidth, x.offsetHeight])
+    const place = (instant, box) => {
+      const on = box[TABS.indexOf(s)]
+      if (!on || !on[2]) { b.classList.remove('on'); return }
       if (instant) b.classList.add('nt')
-      const box = b.offsetParent || nav
-      b.style.cssText = `--l:${l}px;--t:${t}px;--r:${box.clientWidth - l - on.offsetWidth}px;--b:${box.clientHeight - t - on.offsetHeight}px`
+      b.style.cssText = `--x:${on[0]}px;--y:${on[1]}px;--w:${on[2]}px;--h:${on[3]}px`
       b.classList.add('on')
-      if (instant) { void b.offsetWidth; b.classList.remove('nt') }
+      if (instant) requestAnimationFrame(() => b.classList.remove('nt'))
     }
     const prev = last.current
-    b.dataset.d = i >= prev.i ? 'f' : 'b'
     // FLIP: buttons that moved because the active tab grew slide to their new place instead of jumping
-    if (prev.pos && !lite()) btns.forEach((x, k) => {
-      const o = prev.pos[k]; if (!o) return
-      const dx = o[0] - x.offsetLeft, dy = o[1] - x.offsetTop
-      if (!dx && !dy) return
-      x.style.transition = 'none'; x.style.transform = `translate(${dx}px,${dy}px)`; void x.offsetWidth
-      x.style.transition = ''; x.style.transform = ''
-    })
-    place(prev.i < 0 || i < 0)
-    last.current = { i, pos: btns.map(x => [x.offsetLeft, x.offsetTop]) }
+    if (prev.pos && !lite()) {
+      const moved = []
+      btns.forEach((x, k) => {
+        const o = prev.pos[k]; if (!o) return
+        const dx = o[0] - now[k][0], dy = o[1] - now[k][1]
+        if (!dx && !dy) return
+        x.style.transition = 'none'; x.style.transform = `translate3d(${dx}px,${dy}px,0)`; moved.push(x)
+      })
+      if (moved.length) { void nav.offsetWidth; moved.forEach(x => { x.style.transition = ''; x.style.transform = '' }) }
+    }
+    place(prev.i < 0 || i < 0, now)
+    last.current = { i, pos: now }
     if (typeof ResizeObserver === 'undefined') return
-    let first = true
-    const ro = new ResizeObserver(() => { if (first) { first = false; return } place(true); last.current.pos = btns.map(x => [x.offsetLeft, x.offsetTop]) })
+    let first = true, raf = 0
+    const ro = new ResizeObserver(() => {
+      if (first) { first = false; return }
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => { const p = btns.map(x => [x.offsetLeft, x.offsetTop, x.offsetWidth, x.offsetHeight]); place(true, p); last.current.pos = p })
+    })
     ro.observe(nav)
-    return () => ro.disconnect()
+    return () => { ro.disconnect(); cancelAnimationFrame(raf) }
   }, [s, i])
-  return <nav ref={ref} className={'nav lq' + (TABS.includes(s) ? '' : ' hide-m')}><div className="nv-brand"><div className="lk" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="34" height="34" alt="" decoding="async" /><span className="wm" style={{ filter: 'none', opacity: 1, fontSize: 26 }}><span className="bp" style={{ color: '#f05722', filter: 'none', opacity: 1, fontSize: 'inherit' }}>Every</span><span className="bi" style={{ color: '#000', filter: 'none', opacity: 1, fontSize: 'inherit' }}>markt</span></span></div></div><div className="nv-pill"><i ref={blob} className="nv-blob" aria-hidden="true" />{NAV.map(([k, ic, l]) => <button key={k} data-k={k} className={s === k ? 'on' : ''} aria-current={s === k ? 'page' : undefined} aria-label={l} onClick={() => s === k ? document.querySelector('.main .scr')?.scrollTo({ top: 0, behavior: lite() ? 'auto' : 'smooth' }) : tab(k)}><span><Icon n={ic} /></span><b className="nl" data-short={k === 'categories' ? 'Explore' : undefined}>{l}</b>{k === 'cart' && count > 0 && <em key={count}>{count}</em>}</button>)}</div><button type="button" className="nv-fab" aria-label="Search products" onClick={onSearch}><Icon n="search" /></button></nav>
+  return <nav ref={ref} className={'nav lq' + (TABS.includes(s) ? '' : ' hide-m')}><div className="nv-brand"><div className="lk" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="34" height="34" alt="" decoding="async" /><span className="wm" style={{ filter: 'none', opacity: 1, fontSize: 26 }}><span className="bp" style={{ color: '#f05722', filter: 'none', opacity: 1, fontSize: 'inherit' }}>Every</span><span className="bi" style={{ color: '#000', filter: 'none', opacity: 1, fontSize: 'inherit' }}>markt</span></span></div></div><div className="nv-pill"><i ref={blob} className="nv-blob" aria-hidden="true" />{NAV.map(([k, ic, l]) => <button key={k} data-k={k} className={s === k ? 'on' : ''} aria-current={s === k ? 'page' : undefined} aria-label={l} onClick={() => go(k)}><span><Icon n={ic} /></span><b className="nl" data-short={k === 'categories' ? 'Explore' : undefined}>{l}</b>{k === 'cart' && count > 0 && <em key={count}>{count}</em>}</button>)}</div><button type="button" className="nv-fab" aria-label="Search products" onClick={onSearch}><Icon n="search" /></button></nav>
 })
 
 
@@ -3008,12 +3023,12 @@ const MOTION_CSS = `
 @keyframes pgFade{from{opacity:0;transform:translate3d(0,12px,0) scale(.985)}to{opacity:1;transform:none}}
 .pg.fwd .hdr .ht{animation:up .45s var(--out) .06s both}
 /* liquid tab bar: one gradient drop glides between tabs */
+:root{--lqs:cubic-bezier(.34,1.22,.52,1);--out:cubic-bezier(.16,1,.3,1)}
 .nav.lq{isolation:isolate}
-.nv-blob{position:absolute;z-index:0;left:var(--l,0);right:var(--r,100%);top:var(--t,0);bottom:var(--b,100%);border-radius:999px;pointer-events:none;opacity:0;--dl:0s;--dr:0s;
+.nv-blob{position:absolute;z-index:0;left:0;top:0;width:var(--w,0);height:var(--h,0);transform:translate3d(var(--x,0),var(--y,0),0);border-radius:999px;pointer-events:none;opacity:0;will-change:transform;
   background:linear-gradient(120deg,#9a3412,#b74717 45%,#ff3358);
   box-shadow:inset 0 1.5px 0 #ffffff80,inset 0 -8px 14px #7c2d1240,0 10px 22px -6px #ff3358aa;
-  transition:left .48s var(--lqs) var(--dl),right .48s var(--lqs) var(--dr),top .48s var(--lqs) var(--dl),bottom .48s var(--lqs) var(--dr),opacity .25s}
-.nv-blob[data-d=f]{--dl:.08s}.nv-blob[data-d=b]{--dr:.08s}
+  transition:transform .46s var(--lqs,cubic-bezier(.34,1.22,.52,1)),width .46s var(--out,cubic-bezier(.16,1,.3,1)),height .46s var(--out,cubic-bezier(.16,1,.3,1)),opacity .2s}
 .nv-blob.on{opacity:1}.nv-blob.nt{transition:none}
 .nv-blob::before{content:'';position:absolute;inset:2px 12% 52%;border-radius:999px;background:linear-gradient(#ffffff73,#fff0)}
 .nav.lq button.on::before{opacity:0!important}
@@ -3674,18 +3689,21 @@ html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
   nav.nav.lq{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(#fbf3ef00,#ffffffee 40%);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:space-between;contain:layout style}
   html.lite nav.nav.lq{background:#fff}
   nav.nav.lq.hide-m{display:none}
-  nav.nav.lq .nv-blob{display:none!important}
-  nav.nav.lq .nv-pill{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;background:#fff;border:1px solid #f1e7e1;box-shadow:0 10px 24px -12px #7c2d124d,0 2px 6px -3px #7c2d1220}
-  nav.nav.lq .nv-pill button{flex:1 1 0;min-width:36px;min-height:42px;height:42px;margin:0;padding:0;gap:6px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:0;color:#9a8e86;background:none;box-shadow:none;overflow:visible;transform:none;transition:background .2s,color .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  nav.nav.lq .nv-blob{display:block!important;border-radius:999px;background:#fff0e6!important;box-shadow:inset 0 0 0 1px #ffe2d2!important;contain:layout style;transition:transform .42s var(--lqs,cubic-bezier(.34,1.22,.52,1)),width .42s var(--out,cubic-bezier(.16,1,.3,1)),height 0s,opacity .2s}
+  nav.nav.lq .nv-blob::before,nav.nav.lq .nv-blob.on::before{display:none!important}
+  nav.nav.lq .nv-pill{isolation:isolate;position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;background:#fff;border:1px solid #f1e7e1;box-shadow:0 10px 24px -12px #7c2d124d,0 2px 6px -3px #7c2d1220}
+  nav.nav.lq .nv-pill button{flex:1 1 0;min-width:36px;min-height:42px;height:42px;margin:0;padding:0;gap:6px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:0;color:#9a8e86;background:none;box-shadow:none;overflow:visible;z-index:1;transform:none;transition:transform .44s var(--out,cubic-bezier(.16,1,.3,1)),color .25s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   nav.nav.lq .nv-pill button::before,nav.nav.lq .nv-pill button::after{display:none!important}
   nav.nav.lq .nv-pill button span{width:21px;height:21px;display:grid;place-items:center;animation:none;transform:none;filter:none;opacity:1;flex:none}
   nav.nav.lq .nv-pill .ico{width:21px;height:21px;stroke-width:1.9}
-  nav.nav.lq .nv-pill button.on{flex:0 0 auto;padding:0 12px 0 10px;gap:6px;justify-content:center;background:#fff0e6;color:#d9480f;box-shadow:inset 0 0 0 1px #ffe2d2}
+  nav.nav.lq .nv-pill button.on{flex:0 0 auto;padding:0 12px 0 10px;gap:6px;justify-content:center;background:none;color:#d9480f;box-shadow:none}
   nav.nav.lq .nv-pill .nl{display:none}
-  nav.nav.lq .nv-pill button.on .nl{display:inline-block;min-width:0;font-size:12.5px;font-weight:700;letter-spacing:-.1px;color:#7c2d12;white-space:nowrap;overflow:visible;text-overflow:clip;animation:nlIn .3s var(--out,ease) both}
+  nav.nav.lq .nv-pill button.on .nl{display:inline-block;min-width:0;font-size:12.5px;font-weight:700;letter-spacing:-.1px;color:#7c2d12;white-space:nowrap;overflow:visible;text-overflow:clip;animation:nlIn .34s var(--out,ease) .06s both}
   nav.nav.lq .nv-pill button.on .nl[data-short]{font-size:0}
   nav.nav.lq .nv-pill button.on .nl[data-short]::after{content:attr(data-short);font-size:12.5px}
-  nav.nav.lq .nv-pill button:active{transform:scale(.93)}
+  nav.nav.lq .nv-pill button:active{transform:scale(.92);transition-duration:.12s}
+  nav.nav.lq .nv-pill button span{transition:transform .35s var(--spring,ease)}
+  nav.nav.lq .nv-pill button.on span{transform:translate3d(0,0,0) scale(1.06)}
   nav.nav.lq .nv-pill .rp,nav.nav.lq .nv-fab .rp{display:none!important}
   @media(hover:hover){nav.nav.lq .nv-pill button:not(.on):hover{color:#d9480f}}
   nav.nav.lq .nv-pill em{position:absolute;top:3px;right:auto;left:calc(50% + 2px);z-index:2;margin:0;min-width:15px;height:15px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800;line-height:1;background:linear-gradient(135deg,#ff6b3d,#f05722);color:#fff;box-shadow:0 0 0 2px #fff;animation:none}
@@ -3694,7 +3712,7 @@ html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
   nav.nav.lq .nv-fab{flex:0 0 50px;display:grid;place-items:center;width:50px;height:50px;min-height:0;margin:0;border-radius:50%;border:2px solid #fff;padding:0;cursor:pointer;font-size:0;color:#fff;background:radial-gradient(120% 120% at 30% 20%,#ff8a4c 0,#f05722 48%,#c2410c 100%);box-shadow:0 10px 20px -8px #d9480fcc,inset 0 2px 0 #ffffff55;transition:transform .25s var(--spring,ease);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   nav.nav.lq .nv-fab::before,nav.nav.lq .nv-fab::after{display:none!important}
   nav.nav.lq .nv-fab .ico{width:21px;height:21px;stroke-width:2.2;color:#fff}
-  nav.nav.lq .nv-fab:active{transform:scale(.9)}
+  nav.nav.lq .nv-fab:active{transform:scale(.9);transition-duration:.12s}
   .toast{bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){
@@ -3706,5 +3724,6 @@ html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
   nav.nav.lq .nv-fab{flex-basis:46px;width:46px;height:46px}
   nav.nav.lq .nv-fab .ico{width:20px;height:20px}
 }
-@media(prefers-reduced-motion:reduce){nav.nav.lq .nv-pill button,nav.nav.lq .nv-fab{transition:none}nav.nav.lq .nv-pill button.on .nl{animation:none}}
+@media(prefers-reduced-motion:reduce){nav.nav.lq .nv-pill button,nav.nav.lq .nv-pill button span,nav.nav.lq .nv-fab,nav.nav.lq .nv-blob{transition:none!important}nav.nav.lq .nv-pill button.on .nl{animation:none}}
+html.lite .nv-blob{transition-duration:.22s,.22s,0s,.15s}
 `
