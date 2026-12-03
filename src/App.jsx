@@ -2064,7 +2064,7 @@ function AuthScreen({ mode, setMode, form, setForm, showPw, setShowPw, shake, bu
   </div>
 }
 
-/* ---------- Home v2: greeting, quick actions, shops, spotlight (modern mobile home) ---------- */
+/* ---------- Home v2: greeting, quick actions, shops (modern mobile home) ---------- */
 const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const isNew = p => !!p?.created_at && Date.now() - new Date(p.created_at).getTime() < 14 * 864e5
 const shopLabel = p => (p.shop_id ? '' : 'Everymarkt')
@@ -2079,17 +2079,6 @@ const QA_IC = {
 const QuickRow = memo(({ items }) => <div className="hq">{items.map(([k, l, ic, fn, n]) => <button key={k} type="button" className={'hq-b q-' + k} onClick={fn}><span><QIc d={QA_IC[ic]} />{n > 0 && <em>{n > 99 ? '99+' : n}</em>}</span><b>{l}</b></button>)}</div>)
 const ShopMark = ({ s }) => s.logo_url ? <img src={s.logo_url} alt="" loading="lazy" decoding="async" /> : <i>{String(s.name || 'S').trim().charAt(0).toUpperCase()}</i>
 const ShopRow = memo(({ list, openShop }) => list.length ? <section className="hsr" id="hm-shops"><div className="sec"><span>Shops to explore</span></div><div className="hs-row">{list.map(s => <button key={s.id} type="button" className="hs" onClick={() => openShop(s)}><span><ShopMark s={s} /></span><b>{s.name}</b></button>)}</div></section> : null)
-const Spotlight = memo(({ spot, open, openShop, followed, follow }) => {
-  if (!spot || spot.items.length < 2) return null
-  const { shop, items, n } = spot, hero = shop.cover_url || items[0].image_url
-  return <section className="spot">
-    <div className="spot-c" role="link" tabIndex={0} onClick={() => openShop(shop)} onKeyDown={e => { if (e.key === 'Enter') openShop(shop) }}>
-      <div className="spot-h"><span className="spot-l"><ShopMark s={shop} /></span><div className="spot-n"><b>{shop.name}</b><small>{n} product{n === 1 ? '' : 's'}{shop.city ? ' · ' + shop.city : ''}</small></div>
-        <button type="button" className={'heart inl spot-f' + (followed ? ' on' : '')} aria-label={followed ? 'Unfollow ' + shop.name : 'Follow ' + shop.name} aria-pressed={followed} onClick={e => { e.stopPropagation(); follow(shop.id) }}>{followed ? '♥' : '♡'}</button></div>
-      <div className="spot-p"><img src={hero} alt="" loading="lazy" decoding="async" />
-        <div className="spot-t">{items.map(p => <button key={p.id} type="button" aria-label={p.name} onClick={e => { e.stopPropagation(); open(p) }}><img src={p.image_url} alt="" loading="lazy" decoding="async" /></button>)}</div></div>
-    </div></section>
-})
 
 export default function App() {
   const [oflt, setOflt] = useState('all')
@@ -2387,7 +2376,7 @@ export default function App() {
   const pop = useMemo(() => dq ? hits : hits.slice(0, 6), [dq, hits])
   const deals = useMemo(() => prods.filter(api.dealLive).sort((a, b) => new Date(a.deal_ends_at) - new Date(b.deal_ends_at)).slice(0, 12), [prods])
   const bestList = useMemo(() => best.map(id => byId.get(String(id))).filter(Boolean).slice(0, 10), [best, byId])
-  // home v2: category chips above Popular products, shops row, shop spotlight, quick actions
+  // home v2: category chips above Popular products, shops row, quick actions
   const [hc, setHc] = useState('all')
   const homeChips = useMemo(() => {
     const top = cats.filter(c => catCount.get(c.id)).sort((a, b) => (catCount.get(b.id) || 0) - (catCount.get(a.id) || 0))
@@ -2399,13 +2388,6 @@ export default function App() {
     return base.slice(0, 8)
   }, [dq, hits, hc, prods])
   const shopList = useMemo(() => Object.values(shops || {}).filter(x => x && x.id && x.name).sort((a, b) => (b.logo_url ? 1 : 0) - (a.logo_url ? 1 : 0)).slice(0, 12), [shops])
-  const spot = useMemo(() => {
-    const m = new Map()
-    for (const p of prods) if (p.shop_id && shops[p.shop_id]) { const l = m.get(p.shop_id); l ? l.push(p) : m.set(p.shop_id, [p]) }
-    let top = null
-    for (const [id, l] of m) if (!top || l.length > top[1].length) top = [id, l]
-    return top ? { shop: shops[top[0]], items: top[1].filter(p => p.image_url).slice(0, 5), n: top[1].length } : null
-  }, [prods, shops])
   const actN = useMemo(() => orders.filter(o => (liveSt[o.order_no] ?? (o.status || 0)) < 3).length, [orders, liveSt])
   const openShop = useCallback(shop => go('shop', { shop }), [go])
   const openSearch = useCallback(() => go('search', { q: '' }), [go])
@@ -2611,7 +2593,6 @@ export default function App() {
     </>}
     <div className="sec">{dq ? `Results (${hits.length})` : 'Popular products'} {dq ? <a onClick={() => go('search', { q: dq.trim() })}>Filter &amp; sort</a> : <a onClick={() => go('search', { q: '' })}>Show all</a>}</div>
     {!dq && homeChips.length > 1 && <div className="chips hm-chips" role="tablist" aria-label="Filter popular products">{homeChips.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={hc === k} className={hc === k ? 'on' : ''} onClick={() => setHc(k)}>{l}</button>)}</div>}
-    {!dq && hc === 'all' && <Spotlight spot={spot} open={open} openShop={openShop} followed={!!spot && following.has(spot.shop.id)} follow={toggleFollow} />}
     <Grid list={homePop} loading={loading} {...gp} />
     {!dq && <>
       {bestList.length > 0 && <Rail title={bestT} list={bestList} {...gp} />}
@@ -3178,7 +3159,7 @@ html .app .scr.hm2 .hstick::before{background:#fff;border-bottom:1px solid #f6ee
 .hs{flex:none;width:62px;display:grid;justify-items:center;gap:6px;background:none;border:0;padding:0;cursor:pointer;scroll-snap-align:start;font:inherit;color:inherit}
 .hs span{width:56px;height:56px;border-radius:16px;background:#fff;display:grid;place-items:center;overflow:hidden;border:1px solid #f1e9e4;box-shadow:0 4px 12px #f057220d;transition:transform .3s var(--spring)}
 .hs img{width:100%;height:100%;object-fit:cover}
-.hs i,.spot-l i{font-style:normal;font-weight:800;font-size:21px;color:#f05722}
+.hs i{font-style:normal;font-weight:800;font-size:21px;color:#f05722}
 .hs b{font-size:11.5px;font-weight:500;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#3d3632}
 .hs:active span{transform:scale(.9)}
 .hsr{scroll-margin-top:150px}
@@ -3211,25 +3192,6 @@ html .app .scr.hm2 .hstick::before{background:#fff;border-bottom:1px solid #f6ee
 @media(hover:hover){.card:hover .pwrap{box-shadow:0 10px 24px #f057221a}}
 .grid{gap:18px 12px}
 .skel{border-radius:20px;height:250px}
-/* shop spotlight (like the reference) */
-.spot{margin:0 0 16px}
-.spot-c{border-radius:24px;background:#fff;border:1px solid #f2ebe6;box-shadow:0 6px 20px #f057220f;padding:12px;cursor:pointer;transition:transform .3s var(--spring)}
-.spot-c:active{transform:scale(.985)}
-.spot-h{display:flex;align-items:center;gap:10px;padding:0 2px 12px}
-.spot-l{width:42px;height:42px;border-radius:12px;overflow:hidden;background:#fff6f0;display:grid;place-items:center;flex:none;border:1px solid #f1e9e4}
-.spot-l img{width:100%;height:100%;object-fit:cover}.spot-l i{font-size:18px}
-.spot-n{flex:1;min-width:0;display:grid;line-height:1.25}
-.spot-n b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.spot-n small{font-size:12px;color:#9a918a}
-.heart.inl.spot-f{width:36px;height:36px;font-size:16px;background:#fff6f0;box-shadow:none;color:#1f1b18}
-.heart.inl.spot-f.on{color:#f05722}
-.spot-p{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3.1;background:#fff6f0}
-.spot-p>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.spot-p::after{content:'';position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(#1f1b1800,#1f1b1838);pointer-events:none}
-.spot-t{position:absolute;left:10px;right:10px;bottom:10px;z-index:1;display:flex;gap:8px;justify-content:center}
-.spot-t button{flex:0 1 54px;aspect-ratio:1;border-radius:13px;background:#fff;padding:3px;border:0;box-shadow:0 4px 12px #0000001a;overflow:hidden;cursor:pointer;transition:transform .3s var(--spring)}
-.spot-t img{width:100%;height:100%;object-fit:contain;border-radius:10px;display:block}
-.spot-t button:active{transform:scale(.9)}
 /* flash-deal rail on white */
 .hm2 .rt-i{box-shadow:none}
 /* phones: white tab bar, active icon in a light orange tile */
@@ -3250,10 +3212,10 @@ html .app .scr.hm2 .hstick::before{background:#fff;border-bottom:1px solid #f6ee
 @media(min-width:900px){
  .scr.hm2{background:none}
  .hq{grid-template-columns:repeat(5,minmax(0,112px));justify-content:start;gap:18px}
- .hst,.spot,.htr{max-width:640px}
+ .hst,.htr{max-width:640px}
  .hc-grid{grid-auto-columns:76px}
 }
-@media(prefers-reduced-motion:reduce){.hq-b span,.hs span,.hc span,.spot-c,.spot-t button,.hst-c{transition:none}}
+@media(prefers-reduced-motion:reduce){.hq-b span,.hs span,.hc span,.hst-c{transition:none}}
 /* ================= Profile v2 (clean list layout) ================= */
 .scr.pf2{background:#f6f4f2;display:grid;grid-auto-rows:max-content;gap:14px;align-content:start;max-width:560px}
 .scr.pf2>*{min-width:0;min-height:max-content;flex-shrink:0}
