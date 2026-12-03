@@ -2,6 +2,17 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom'
 import { supabase as sb } from '../api'
 import './admin.css'
+
+// Order changes go through admin_update_order() (supabase-admin-orders.sql): the orders table stays locked for
+// everyone, and the database checks is_admin() itself. Until that SQL is run, it falls back to the old direct update.
+// Errors come back with a short, readable message instead of raw SQL text.
+const orderFixMsg = 'Saving orders is blocked by the database. Run supabase-admin-orders.sql in the Supabase SQL editor, then try again.'
+async function updateOrder(id, patch) {
+  let { error } = await sb.rpc('admin_update_order', { p_order: String(id), p_patch: patch })
+  if (error && /could not find the function|schema cache|does not exist/i.test(error.message || '') && !/column/i.test(error.message || '')) ({ error } = await sb.from('orders').update(patch).eq('id', id))
+  if (error && /permission denied|row-level|not allowed|only admins/i.test(error.message || '')) error = { ...error, message: orderFixMsg }
+  return { error }
+}
 import { LiveMap } from '../lib/LiveMap.jsx'
 import { HUB, RIDER_KM, COURIERS, COURIER_RATES, DELIVERY0, ZONE, modeOf, orderKm, orderZone, okLL, kmTxt, trackUrl, safeUrl, fresh, seenAgo } from '../lib/zone.js'
 
@@ -465,7 +476,7 @@ function Orders({ d: { orders, returns = [], ho = [], shops = [], products = [],
     if (s === 2 && modeOf(o) === 'courier' && !o.courier_tracking && !confirm('No courier tracking ID is saved for this order yet. Mark it Out for delivery anyway?')) return
     if (s >= 2 && s < 4 && hoOpen(o, hby.get(String(o.id))) && !confirm('Some sellers have not handed over their items yet. Mark this order as ' + STEPS[s] + ' anyway? Their pickups will be marked as collected.')) return
     bz.current = true; setBusy(true)
-    const { error } = await sb.from('orders').update({ status: s }).eq('id', o.id)
+    const { error } = await updateOrder(o.id, { status: s })
     bz.current = false; setBusy(false)
     if (error) return say(error.message); say(`#${o.order_no} → ${STEPS[s]}`); reload()
   }, [reload, say, hby])
@@ -477,7 +488,7 @@ function Orders({ d: { orders, returns = [], ho = [], shops = [], products = [],
     if (bz.current) return
     if (!ok && !confirm('Reject this Transaction ID? The customer will be able to submit it again.')) return
     bz.current = true; setBusy(true)
-    const { error } = await sb.from('orders').update(ok ? { payment_status: 'paid', payment_ref: o.bkash_trx } : { payment_status: 'unpaid', bkash_trx: null, bkash_sender: null, bkash_submitted_at: null }).eq('id', o.id)
+    const { error } = await updateOrder(o.id, ok ? { payment_status: 'paid', payment_ref: o.bkash_trx } : { payment_status: 'unpaid', bkash_trx: null, bkash_sender: null, bkash_submitted_at: null })
     bz.current = false; setBusy(false); if (error) return say(error.message)
     say(ok ? `#${o.order_no} payment verified ✓` : `#${o.order_no} payment rejected`); reload()
   }
@@ -545,7 +556,7 @@ function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = 
     if (to === 'courier' && !confirm(active ? 'A rider is on this order. Remove the rider and send it by courier instead?' : 'Send this order by Pathao / partner courier instead of an Everymarkt rider?')) return
     setBusy(true)
     if (to === 'courier' && active) { const { error } = await sb.rpc('admin_assign_rider', { p_order: o.id, p_rider: null }); if (error) { setBusy(false); return say(error.message) } }
-    const { error } = await sb.from('orders').update({ delivery_mode: to }).eq('id', o.id)
+    const { error } = await updateOrder(o.id, { delivery_mode: to })
     setBusy(false); if (error) return say(/delivery_mode/i.test(error.message) ? 'Run supabase-delivery-zones.sql first' : error.message)
     say(to === 'courier' ? 'Order moved to courier delivery' : 'Order moved to Everymarkt riders'); reload()
   }
@@ -555,7 +566,7 @@ function ZoneCard({ o, dv, riders, reload, say, shops = [], products = [], ch = 
     const url = f.url.trim() ? safeUrl(f.url.trim()) : trackUrl(tpl.url, id, ad.phone)
     if (f.url.trim() && !url) return say('The tracking link must start with https://')
     setBusy(true)
-    const { error } = await sb.from('orders').update({ courier_name: f.name === 'Other' ? (f.other || 'Courier').trim().slice(0, 30) : f.name, courier_tracking: id, courier_url: url || null, courier_booked_at: new Date().toISOString() }).eq('id', o.id)
+    const { error } = await updateOrder(o.id, { courier_name: f.name === 'Other' ? (f.other || 'Courier').trim().slice(0, 30) : f.name, courier_tracking: id, courier_url: url || null, courier_booked_at: new Date().toISOString() })
     setBusy(false); if (error) return say(/courier_/i.test(error.message) ? 'Run supabase-delivery-zones.sql first' : error.message)
     say('Courier booked · the customer got the tracking ID'); reload()
   }
