@@ -23,4 +23,5 @@ if (fromSeller && authBack && !path.startsWith('/merchant') && !path.startsWith(
 if (path.startsWith('/adminmainpath')) import('./admin/Admin.jsx').then(m => root.render(<m.default />))
 else if (path.startsWith('/merchant')) import('./seller/Seller.jsx').then(m => root.render(<m.default />))
 else if (path.startsWith('/rider')) import('./rider/Rider.jsx').then(m => root.render(<m.default />))
-else Promise.all([import('./App.jsx'), import('./styles.css')]).then(([m]) => root.render(<m.default />))
+// App.jsx imports styles.css and app.css itself, in the right order, so they arrive with the store code
+else import('./App.jsx').then(m => root.render(<m.default />))

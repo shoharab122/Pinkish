@@ -392,7 +392,7 @@ function Products({ shop, list, put, cats, reload, sold, saves, say }) {
   const dq = useDeferredValue(q)
   useEffect(() => { setLim(24) }, [dq, pf, ps])
   const del = async p => { if (!confirm(`Delete "${p.name}"? This cannot be undone.`)) return; try { await deleteProduct(shop, p.id); put(l => l.filter(x => x.id !== p.id)); say('Product deleted') } catch (x) { setErr(msg(x)) } }
-  const toggle = async p => { try { const n = await saveProduct(shop, { ...p, price: p.price, stock: p.stock ?? 0, is_active: !(p.is_active !== false) }, null, p); put(l => l.map(x => x.id === p.id ? n : x)); say(n.is_active === false ? 'Hidden from the store' : inStore(n) ? 'Live in the store' : 'It goes live once Everymarkt approves the photos') } catch (x) { setErr(msg(x)) } }
+  const toggle = async p => { try { const n = await saveProduct(shop, { ...p, price: p.price, stock: null, is_active: !(p.is_active !== false) }, null, p); put(l => l.map(x => x.id === p.id ? n : x)); say(n.is_active === false ? 'Hidden from the store' : inStore(n) ? 'Live in the store' : 'It goes live once Everymarkt approves the photos') } catch (x) { setErr(msg(x)) } }
   const fns = useRef(null); fns.current = { del, toggle, say }
   const act = useMemo(() => ({ edit: p => setEdit({ p }), copy: p => setEdit({ copy: p }), del: p => fns.current.del(p), toggle: p => fns.current.toggle(p), share: p => share(p, fns.current.say) }), [])
   const restock = useCallback(async (p, n) => { try { const r = await setStock(shop, p.id, n); put(l => l.map(x => x.id === p.id ? r : x)); say(`Stock saved: ${n}`) } catch (x) { setErr(msg(x)) } }, [shop, put, say])

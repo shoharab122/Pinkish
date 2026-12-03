@@ -31,9 +31,12 @@ export const hasContact = t => {
 const noContact = (what, ...v) => { if (v.some(hasContact)) throw new Error(`${what} cannot include phone numbers, WhatsApp or links. Customers order and pay through Everymarkt.`) }
 
 const isImg = f => !!f && (/^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test(f.name || ''))
+const isPdf = f => !!f && (f.type === 'application/pdf' || (!f.type && /\.pdf$/i.test(f.name || '')))
+// look at the first bytes, not the name: a renamed file is never uploaded as a PDF
+const realPdf = async f => { try { return new TextDecoder().decode(await f.slice(0, 5).arrayBuffer()) === '%PDF-' } catch { return false } }
 function checkFile(f, { doc = false } = {}) {
   if (doc) {
-    if (!f || !(isImg(f) || f.type === 'application/pdf')) throw new Error('Upload a photo or PDF file.')
+    if (!f || !(isImg(f) || isPdf(f))) throw new Error('Upload a photo or PDF file.')
     if (f.size > 10 * 1024 * 1024) throw new Error('File is too large (max 10 MB).')
     return
   }
@@ -46,6 +49,8 @@ async function prepareImage(file, maxDim = 1600, quality = 0.84) {
   try {
     let bmp
     try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }) } catch { bmp = await createImageBitmap(file) }
+    // a huge picture (80+ megapixels) would run a cheap phone out of memory while resizing
+    if (bmp.width * bmp.height > 80e6) { bmp.close?.(); throw new Error('Picture is too large. Take a normal photo and try again.') }
     const r = Math.min(1, maxDim / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas')
     c.width = Math.max(1, Math.round(bmp.width * r)); c.height = Math.max(1, Math.round(bmp.height * r))
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height)
@@ -56,7 +61,7 @@ async function prepareImage(file, maxDim = 1600, quality = 0.84) {
     let blob = await enc('image/webp', quality)
     if (!blob || !blob.size || blob.type !== 'image/webp') blob = await enc('image/jpeg', Math.min(0.9, quality + 0.04))
     if (blob && blob.size && /^image\/(webp|jpeg)$/.test(blob.type)) return { blob, type: blob.type, ext: blob.type === 'image/webp' ? 'webp' : 'jpg' }
-  } catch { /* fall through */ }
+  } catch (x) { if (/too large/i.test(String(x?.message))) throw x /* otherwise fall through */ }
   if (file.size > 5 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('This picture format is not supported on your device. Try a JPG or PNG.')
   return { blob: file, type: file.type, ext: ext(file) }
 }
@@ -123,12 +128,12 @@ async function putFile(bucket, o, { what = 'picture', cacheControl } = {}) {
   need()
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('No internet connection. Connect to the internet and try again.')
   await freshSession()
-  let cur = { ...o }, refreshed = false, jpeg = false, last = ''
+  let cur = { ...o }, refreshed = false, jpeg = false
   for (let a = 0; a < 4; a++) {
     let error = null
     try { ({ error } = await supabase.storage.from(bucket).upload(cur.path, cur.blob, { contentType: cur.type, upsert: false, ...(cacheControl ? { cacheControl } : {}) })) } catch (x) { error = x }
     if (!error) return cur.path
-    const t = errText(error); last = t
+    const t = errText(error)
     try { console.warn('[Everymarkt] upload to', bucket, 'failed:', t) } catch { /* no console */ }
     if (a > 0 && UP_DONE.test(t)) return cur.path
     if (UP_AUTH.test(t)) {
@@ -142,8 +147,8 @@ async function putFile(bucket, o, { what = 'picture', cacheControl } = {}) {
     }
     if (UP_SIZE.test(t)) throw new Error(`This ${what} is too large to upload. Choose a smaller one.`)
     if (UP_MIME.test(t)) throw new Error(`This ${what} type is not accepted. Take a normal photo (JPG) and try again.`)
-    if (UP_RLS.test(t)) throw new Error(`Upload blocked: your account is not allowed to save this ${what} yet. Please contact Everymarkt support. (storage permission)`)
-    if (!UP_NET.test(t)) throw new Error(`Could not upload the ${what}: ${t.slice(0, 140) || 'unknown error'}. Please try again.`)
+    if (UP_RLS.test(t)) throw new Error('Upload blocked by storage permission. Please contact Everymarkt support.')
+    if (!UP_NET.test(t)) throw new Error(`Could not upload the ${what}. Please try again.`)
     if (typeof navigator !== 'undefined' && navigator.onLine === false) break
     await sleep(900 * (a + 1))
   }
@@ -154,7 +159,8 @@ const extOf = type => (type === 'image/webp' ? 'webp' : type === 'image/png' ? '
 
 async function uploadDoc(uid, file) {
   checkFile(file, { doc: true })
-  const o = file.type === 'application/pdf' ? { blob: file, type: file.type } : await prepareImage(file, 2000, 0.9)
+  if (isPdf(file) && !(await realPdf(file))) throw new Error('This PDF could not be read. Take a clear photo of your NID instead.')
+  const o = isPdf(file) ? { blob: file, type: 'application/pdf' } : await prepareImage(file, 2000, 0.9)
   return putFile('seller-docs', { blob: o.blob, type: o.type, path: `${uid}/${Date.now()}-${rand()}-id.${extOf(o.type)}` }, { what: 'NID photo' })
 }
 
@@ -239,13 +245,15 @@ export const inStore = p => p?.is_active !== false && !!p?.image_url
 // base: a product whose saved photos fill empty slots of a NEW product (used by "Duplicate").
 export async function saveProduct(shop, form, photos, existing, base = null) {
   need()
+  // an existing product saved without a stock value (e.g. Hide / Show) keeps the stock it has
+  const keepStock = !!existing && (form.stock === null || form.stock === undefined)
   const price = Number(form.price), stock = parseInt(form.stock, 10)
   if (s(form.name, 120).length < 2) throw new Error('Product name is required.')
   if (!form.category_id) throw new Error('Choose a category.')
   noContact('Product details', form.name, form.brand, form.tag)
   if (!Number.isFinite(price) || price <= 0 || price > 10000000) throw new Error('Enter a valid price.')
-  if (!Number.isInteger(stock) || stock < 0 || stock > 100000) throw new Error('Enter a valid stock quantity.')
-  const row = { name: s(form.name, 120), brand: s(form.brand, 60) || null, tag: s(form.tag, 30) || null, category_id: form.category_id, price, stock, is_active: form.is_active !== false }
+  if (!keepStock && (!Number.isInteger(stock) || stock < 0 || stock > 100000)) throw new Error('Enter a valid stock quantity.')
+  const row = { name: s(form.name, 120), brand: s(form.brand, 60) || null, tag: s(form.tag, 30) || null, category_id: form.category_id, price, ...(keepStock ? {} : { stock }), is_active: form.is_active !== false }
   if (photos) {
     const old = existingImages(existing || base)
     const slots = Array.from({ length: PHOTOS }, (_, i) => photos[i] || null)

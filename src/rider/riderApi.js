@@ -88,10 +88,15 @@ async function uploadNid(uid, file) {
   const path = `${uid}/${Date.now()}-${rand()}-nid.${o.ext}`
   let err
   for (let a = 0; a < 3; a++) { // flaky mobile data: try again before giving up
-    const { error } = await supabase.storage.from('rider-docs').upload(path, o.blob, { contentType: o.type, upsert: false })
+    if (a && navigator.onLine === false) break
+    let error = null
+    try { ({ error } = await supabase.storage.from('rider-docs').upload(path, o.blob, { contentType: o.type, upsert: false })) } catch (x) { error = x }
     if (!error) return path
+    const t = String(error.message || error.error || error.statusCode || '')
+    // a retry that finds the file already there means the earlier try did arrive (only its reply was lost)
+    if (a > 0 && /already exists|duplicate|\b409\b/i.test(t)) return path
     err = error
-    if (/row-level|not allowed|mime|too large|exceeded/i.test(String(error.message))) break
+    if (/row-level|not allowed|mime|too large|exceeded|jwt|token/i.test(t)) break
     await new Promise(r => setTimeout(r, 700 * (a + 1)))
   }
   throw fail(err, 'Could not upload your NID photo. Check your internet and try again.')

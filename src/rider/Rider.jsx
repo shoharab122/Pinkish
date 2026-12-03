@@ -653,9 +653,10 @@ const Jobs = memo(function Jobs({ data, onOpen, goFind, goEarn, q }) {
 
 const Find = memo(function Find({ data, say, reload, onOpen }) {
   const [rows, setRows] = useState(null), [busy, setBusy] = useState(''), [err, setErr] = useState('')
-  const on = data.me?.on_duty
+  const on = data.me?.on_duty, pool = !!data.ops?.pool
   const load = useCallback(() => getPool().then(r => { setRows(r); setErr('') }, x => { setErr(msg(x)); setRows(p => p || []) }), [])
-  useEffect(() => { load(); const t = setInterval(() => { if (live()) load() }, 15000); return () => clearInterval(t) }, [load])
+  // only ask the server while open jobs are switched on (it used to poll every 15 s even when they were off)
+  useEffect(() => { if (!pool) return; load(); const t = setInterval(() => { if (live()) load() }, 15000); return () => clearInterval(t) }, [load, pool])
   const take = async o => { setBusy(o.order_id); setErr(''); try { const id = await claimJob(o.order_id); say(`Job #${o.order_no} is yours`); await reload(); onOpen(id) } catch (x) { setErr(msg(x)); load() } setBusy('') }
   if (!data.ops?.pool) return <div className="rx-empty"><span><Ico n="search" s={30} /></span><b>Everymarkt assigns your jobs</b><p>You get a notification when a new job is assigned to you.</p></div>
   return <>
