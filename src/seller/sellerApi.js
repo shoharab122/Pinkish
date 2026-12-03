@@ -79,19 +79,82 @@ function checkShop(c) {
   if (!validPhone(c.phone)) throw new Error('Enter a valid Bangladeshi mobile number.')
   if (c.address.length < 8) throw new Error('Enter your full business address.')
 }
+// ---------------- Uploads (shop logo, cover, product photos, NID) ----------------
+// Each kind of failure gets its own fix and its own message. Before this, every failure said "check your internet",
+// even when the real cause was a storage permission, an expired login or a file type the bucket refused.
+//   network drop / timeout / server hiccup → wait and try again (up to 4 tries)
+//   expired login                          → refresh the login once and try again
+//   file type refused (e.g. WebP)          → re-encode as JPEG once and try again
+//   "already exists" on a retry            → the earlier try did arrive: treat it as done
+//   permission (row-level security)        → stop, say so (fix: supabase-seller-uploads.sql)
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const errText = e => [e?.message, e?.error, e?.statusCode ?? e?.status, e?.name].filter(v => v != null && v !== '').join(' ')
+const UP_NET = /failed to fetch|load failed|networkerror|network request failed|network|abort|timed? ?out|econnreset|socket|5\d\d|internal server|bad gateway|gateway|unavailable/i
+const UP_AUTH = /jwt|exp claim|invalid token|token.*expired|not authenticated|invalid compact|signature/i
+const UP_RLS = /row-level|row level|security policy|unauthorized|forbidden|not allowed|permission denied|\b403\b/i
+const UP_MIME = /mime|content.?type|not supported|invalid_mime/i
+const UP_SIZE = /too large|exceeded|payload|\b413\b|maximum allowed size|entity too/i
+const UP_DONE = /already exists|duplicate|\b409\b/i
+// a session that expires in the next 2 minutes is refreshed first, so the upload never starts with a dead token
+let freshP = null
+const freshSession = () => freshP || (freshP = freshNow().finally(() => { freshP = null }))
+async function freshNow() {
+  const { data } = await supabase.auth.getSession()
+  const s = data?.session
+  if (!s) throw new Error('Please log in again.')
+  if (!s.expires_at || s.expires_at * 1000 - Date.now() < 120000) {
+    const r = await supabase.auth.refreshSession()
+    if (r.error || !r.data?.session) throw new Error('Your login has expired. Please log out and log in again.')
+  }
+}
+async function toJpeg(blob) {
+  try {
+    const bmp = await createImageBitmap(blob), c = document.createElement('canvas')
+    c.width = bmp.width; c.height = bmp.height
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0); bmp.close?.()
+    const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.88))
+    c.width = c.height = 0
+    return out?.size && out.type === 'image/jpeg' ? out : null
+  } catch { return null }
+}
+// o = { blob, type, path } → the stored path. `what` is used in the messages ("picture", "NID photo").
+async function putFile(bucket, o, { what = 'picture', cacheControl } = {}) {
+  need()
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('No internet connection. Connect to the internet and try again.')
+  await freshSession()
+  let cur = { ...o }, refreshed = false, jpeg = false, last = ''
+  for (let a = 0; a < 4; a++) {
+    let error = null
+    try { ({ error } = await supabase.storage.from(bucket).upload(cur.path, cur.blob, { contentType: cur.type, upsert: false, ...(cacheControl ? { cacheControl } : {}) })) } catch (x) { error = x }
+    if (!error) return cur.path
+    const t = errText(error); last = t
+    try { console.warn('[Everymarkt] upload to', bucket, 'failed:', t) } catch { /* no console */ }
+    if (a > 0 && UP_DONE.test(t)) return cur.path
+    if (UP_AUTH.test(t)) {
+      if (refreshed) throw new Error('Your login has expired. Please log out and log in again.')
+      refreshed = true; freshP = freshP || supabase.auth.refreshSession().catch(() => {}).finally(() => { freshP = null }); await freshP; continue
+    }
+    if (UP_MIME.test(t) && !jpeg && /^image\/(?!jpeg)/.test(cur.type)) {
+      jpeg = true
+      const j = await toJpeg(cur.blob)
+      if (j) { cur = { blob: j, type: 'image/jpeg', path: cur.path.replace(/\.[a-z0-9]+$/i, '.jpg') }; continue }
+    }
+    if (UP_SIZE.test(t)) throw new Error(`This ${what} is too large to upload. Choose a smaller one.`)
+    if (UP_MIME.test(t)) throw new Error(`This ${what} type is not accepted. Take a normal photo (JPG) and try again.`)
+    if (UP_RLS.test(t)) throw new Error(`Upload blocked: your account is not allowed to save this ${what} yet. Please contact Everymarkt support. (storage permission)`)
+    if (!UP_NET.test(t)) throw new Error(`Could not upload the ${what}: ${t.slice(0, 140) || 'unknown error'}. Please try again.`)
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) break
+    await sleep(900 * (a + 1))
+  }
+  throw new Error(`The ${what} did not reach Everymarkt. Your connection is weak right now: move to better signal or Wi-Fi and try again.`)
+}
+// the original 'photo.webp' / 'photo.jpg' names never decide the type: the real blob type does
+const extOf = type => (type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : type === 'application/pdf' ? 'pdf' : 'jpg')
+
 async function uploadDoc(uid, file) {
   checkFile(file, { doc: true })
-  const o = file.type === 'application/pdf' ? { blob: file, type: file.type, ext: 'pdf' } : await prepareImage(file, 2000, 0.9)
-  const path = `${uid}/${Date.now()}-${rand()}-id.${o.ext}`
-  let err
-  for (let a = 0; a < 3; a++) {
-    const { error } = await supabase.storage.from('seller-docs').upload(path, o.blob, { contentType: o.type, upsert: false })
-    if (!error) return path
-    err = error
-    if (/row-level|not allowed|mime|too large|exceeded/i.test(String(error.message))) break
-    await new Promise(r => setTimeout(r, 700 * (a + 1)))
-  }
-  throw fail(err, 'Could not upload your NID photo. Check your internet and try again.')
+  const o = file.type === 'application/pdf' ? { blob: file, type: file.type } : await prepareImage(file, 2000, 0.9)
+  return putFile('seller-docs', { blob: o.blob, type: o.type, path: `${uid}/${Date.now()}-${rand()}-id.${extOf(o.type)}` }, { what: 'NID photo' })
 }
 
 export async function getMyShop(uid) {
@@ -140,16 +203,8 @@ export async function removeCover(shop) {
 }
 export async function uploadImage(shopId, file, maxDim = 1000) {
   need(); checkFile(file)
-  const o = READY.has(file) ? { blob: file, type: file.type, ext: file.type === 'image/webp' ? 'webp' : 'jpg' } : await prepareImage(file, maxDim)
-  const path = `shops/${shopId}/${Date.now()}-${rand()}.${o.ext}`
-  // a flaky mobile connection is the usual reason a photo goes missing: retry before giving up
-  let err
-  for (let a = 0; a < 3; a++) {
-    const { error } = await supabase.storage.from('media').upload(path, o.blob, { contentType: o.type, cacheControl: '31536000' })
-    if (!error) { err = null; break }
-    err = error; await new Promise(r => setTimeout(r, 600 * (a + 1)))
-  }
-  if (err) throw new Error('Could not upload the picture. Check your internet and try again.')
+  const o = READY.has(file) ? { blob: file, type: file.type } : await prepareImage(file, maxDim)
+  const path = await putFile('media', { blob: o.blob, type: o.type, path: `shops/${shopId}/${Date.now()}-${rand()}.${extOf(o.type)}` }, { what: 'picture', cacheControl: '31536000' })
   const url = supabase.storage.from('media').getPublicUrl(path).data.publicUrl
   if (!url) throw new Error('Could not upload the picture. Please try again.')
   return url
@@ -182,7 +237,9 @@ export async function saveProduct(shop, form, photos, existing, base = null) {
     const slots = Array.from({ length: PHOTOS }, (_, i) => photos[i] || null)
     if (slots.some((f, i) => !f && !old[i])) throw new Error(`Add all ${PHOTOS} product photos.`)
     slots.forEach(f => f && checkFile(f))
-    const urls = await Promise.all(slots.map((f, i) => (f ? uploadImage(shop.id, f) : old[i])))
+    // one photo at a time: on weak mobile data four parallel uploads all time out together
+    const urls = []
+    for (let i = 0; i < slots.length; i++) urls.push(slots[i] ? await uploadImage(shop.id, slots[i]) : old[i])
     row.images = urls
     row.image_url = urls[0]
   }

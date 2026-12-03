@@ -19,7 +19,7 @@ const NAV = [['home', 'home', 'Home'], ['categories', 'grid', 'Categories'], ['c
 const TABS = NAV.map(n => n[0])
 const STEPS = ['Order Placed', 'Processing', 'Out for Delivery', 'Delivered']
 const PAYS = [['Cash on Delivery', 'Pay when you receive', '💵'], ['bKash', 'Send money, then enter your TrxID', '🌸'], ['Nagad', 'Pay with Nagad', '🟠'], ['Debit/Credit Card', 'Visa, Mastercard', '💳']]
-const OFFERS = [['The marketplace for her', 'Beauty. Fashion.|Self-care. Gifts.', '🛡️'], ['Delivery from ৳40', 'Fast delivery|across Bangladesh', '🚚'], ['Use code SHIELD10', 'Get 10% off|your first order', '🎁']]
+const OFFERS = [['A marketplace for everyone', 'Fashion. Gadgets.|Home. Groceries.', '🛡️'], ['Delivery from ৳40', 'Fast delivery|across Bangladesh', '🚚'], ['Use code SHIELD10', 'Get 10% off|your first order', '🎁']]
 const SORTS = { pop: ['Popular', (a, b) => (b.reviews || 0) - (a.reviews || 0)], new: ['Newest', (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)], lo: ['Price: Low → High', (a, b) => a.price - b.price], hi: ['Price: High → Low', (a, b) => b.price - a.price], rate: ['Top rated', (a, b) => b.rating - a.rating] }
 const RIPPLE = '.nav button,.oc,.nt-i,.store.link,.wl-skip,.wl-bars button,.bshop,.cc,.btn,.fab,.add,.cat,.card,.pay,.menu,.ib,.tabs button,.chips button,.var button,.heart,.qty button,.promo button,.social'
 const NOMOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -830,9 +830,9 @@ const DeliveryArt = () => (
     <circle cx="170" cy="130" r="4" fill="#fff" opacity=".8" /><circle cx="30" cy="160" r="3" fill="#fff" opacity=".7" />
   </svg>
 )
-// Welcome slide 1: shopping bags, a lipstick and a heart tag
+// Welcome slide 1: shopping bags, a phone and a heart tag
 const ShopArt = () => (
-  <svg viewBox="0 0 200 200" width="1.15em" height="1.15em" role="img" aria-label="Shop beauty, fashion and essentials" style={{ display: 'block' }}>
+  <svg viewBox="0 0 200 200" width="1.15em" height="1.15em" role="img" aria-label="Shop fashion, gadgets and everyday essentials" style={{ display: 'block' }}>
     <defs>
       <linearGradient id="sh-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#e05d20" /><stop offset="1" stopColor="#f26a35" /></linearGradient>
       <linearGradient id="sh-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffede3" /><stop offset="1" stopColor="#fdba8c" /></linearGradient>
@@ -848,8 +848,8 @@ const ShopArt = () => (
       <path d="M122 100 c-8 -7 -18 -1 -14 8 c3 6 14 13 14 13 s11 -7 14 -13 c4 -9 -6 -15 -14 -8 z" fill="#fff" />
     </g>
     <g transform="translate(150 118) rotate(18)" filter="url(#sh-s)">
-      <rect x="0" y="22" width="18" height="30" rx="3" fill="#c2410c" /><rect x="2" y="10" width="14" height="14" rx="2" fill="#e6c26e" />
-      <path d="M3 10 V2 l12 -6 v16 z" fill="url(#sh-c)" />
+      <rect x="0" y="0" width="22" height="40" rx="4" fill="#c2410c" /><rect x="2.5" y="4" width="17" height="29" rx="2" fill="url(#sh-c)" />
+      <circle cx="11" cy="36.5" r="1.6" fill="#fff" />
     </g>
     <path d="M34 42 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 z" fill="#fff" />
     <path d="M168 40 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" fill="#fff" opacity=".9" />
@@ -1121,7 +1121,7 @@ const Banner = memo(BannerImpl)
 // Liquid tab bar: one gradient "drop" glides between tabs. The edge in the direction of travel leads and the other
 // edge follows a moment later, so the drop stretches and settles like a liquid. Buttons that shift are FLIP-animated.
 // Only one small element moves; nothing in the page re-renders while it animates.
-const Nav = memo(({ s, count, tab }) => {
+const Nav = memo(({ s, count, tab, onSearch }) => {
   const ref = useRef(null), blob = useRef(null), last = useRef({ i: -1, pos: null })
   const i = TABS.indexOf(s)
   useLayoutEffect(() => {
@@ -1132,7 +1132,8 @@ const Nav = memo(({ s, count, tab }) => {
       if (!on || !on.offsetWidth) { b.classList.remove('on'); return }
       const l = on.offsetLeft, t = on.offsetTop
       if (instant) b.classList.add('nt')
-      b.style.cssText = `--l:${l}px;--t:${t}px;--r:${nav.clientWidth - l - on.offsetWidth}px;--b:${nav.clientHeight - t - on.offsetHeight}px`
+      const box = b.offsetParent || nav
+      b.style.cssText = `--l:${l}px;--t:${t}px;--r:${box.clientWidth - l - on.offsetWidth}px;--b:${box.clientHeight - t - on.offsetHeight}px`
       b.classList.add('on')
       if (instant) { void b.offsetWidth; b.classList.remove('nt') }
     }
@@ -1154,14 +1155,20 @@ const Nav = memo(({ s, count, tab }) => {
     ro.observe(nav)
     return () => ro.disconnect()
   }, [s, i])
-  return <nav ref={ref} className={'nav lq' + (TABS.includes(s) ? '' : ' hide-m')}><i ref={blob} className="nv-blob" aria-hidden="true" /><div className="nv-brand"><div className="lk" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="34" height="34" alt="" decoding="async" /><span className="wm" style={{ filter: 'none', opacity: 1, fontSize: 26 }}><span className="bp" style={{ color: '#f05722', filter: 'none', opacity: 1, fontSize: 'inherit' }}>Every</span><span className="bi" style={{ color: '#000', filter: 'none', opacity: 1, fontSize: 'inherit' }}>markt</span></span></div></div>{NAV.map(([k, ic, l]) => <button key={k} data-k={k} className={s === k ? 'on' : ''} aria-current={s === k ? 'page' : undefined} aria-label={l} onClick={() => s === k ? document.querySelector('.main .scr')?.scrollTo({ top: 0, behavior: lite() ? 'auto' : 'smooth' }) : tab(k)}><span><Icon n={ic} /></span><b className="nl">{l}</b>{k === 'cart' && count > 0 && <em key={count}>{count}</em>}</button>)}</nav>
+  return <nav ref={ref} className={'nav lq' + (TABS.includes(s) ? '' : ' hide-m')}><div className="nv-brand"><div className="lk" aria-label="Everymarkt"><img className="bmk" src="/logo-mark.webp?v=4" width="34" height="34" alt="" decoding="async" /><span className="wm" style={{ filter: 'none', opacity: 1, fontSize: 26 }}><span className="bp" style={{ color: '#f05722', filter: 'none', opacity: 1, fontSize: 'inherit' }}>Every</span><span className="bi" style={{ color: '#000', filter: 'none', opacity: 1, fontSize: 'inherit' }}>markt</span></span></div></div><div className="nv-pill"><i ref={blob} className="nv-blob" aria-hidden="true" />{NAV.map(([k, ic, l]) => <button key={k} data-k={k} className={s === k ? 'on' : ''} aria-current={s === k ? 'page' : undefined} aria-label={l} onClick={() => s === k ? document.querySelector('.main .scr')?.scrollTo({ top: 0, behavior: lite() ? 'auto' : 'smooth' }) : tab(k)}><span><Icon n={ic} /></span><b className="nl" data-short={k === 'categories' ? 'Explore' : undefined}>{l}</b>{k === 'cart' && count > 0 && <em key={count}>{count}</em>}</button>)}</div><button type="button" className="nv-fab" aria-label="Search products" onClick={onSearch}><Icon n="search" /></button></nav>
 })
 
 
 // ---------- Marketplace: deals, countdown, notifications, Q&A ----------
 const Countdown = ({ end }) => {
   const [n, setN] = useState(() => Date.now())
-  useEffect(() => { const i = setInterval(() => setN(Date.now()), 1000); return () => clearInterval(i) }, [])
+  const far = new Date(end).getTime() - n >= 48 * 36e5
+  useEffect(() => {
+    const i = setInterval(() => { if (!document.hidden) setN(Date.now()) }, far ? 60000 : 1000)
+    const vis = () => { if (!document.hidden) setN(Date.now()) }
+    document.addEventListener('visibilitychange', vis)
+    return () => { clearInterval(i); document.removeEventListener('visibilitychange', vis) }
+  }, [far])
   const ms = new Date(end).getTime() - n
   if (!(ms > 0)) return <span className="cd">Ended</span>
   const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3)
@@ -1771,11 +1778,10 @@ const Profile = memo(({ user, admin, wishCount, place, tab, go, onLogout, authed
   </div>
 })
 
-// ---------- Welcome (first visit) ----------
-// One light screen: brand plum, a hand-drawn bag mascot, two clear buttons.
-// No product pictures, no timers, no network: the doodle pattern is a single cached SVG tile and all motion is CSS.
-/* Welcome: an illustrated Bangladeshi haat (market) in Everymarkt's peach and orange, drawn in SVG (no images to download) */
-const HaatArt = () => <svg className="w2-svg" viewBox="0 0 360 300" role="img" aria-label="A busy local market with stalls, a rickshaw, shoppers and an Everymarkt rider">
+// ---------- Welcome (shown once per device, on the very first visit) ----------
+// Illustrated haat poster, a moving row of categories, three reasons to shop and clear buttons.
+// No product pictures, no network: everything is SVG + CSS. Not shown for shared product links or login redirects.
+const HaatArt = () => <svg className="w2-svg" viewBox="0 0 360 300" role="img" aria-label="A busy local market with stalls for clothes, gadgets and gifts, a rickshaw, shoppers and an Everymarkt rider">
   <defs>
     <linearGradient id="w2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fbe0d2" /><stop offset="1" stopColor="#f6cdb9" /></linearGradient>
   </defs>
@@ -1784,7 +1790,7 @@ const HaatArt = () => <svg className="w2-svg" viewBox="0 0 360 300" role="img" a
   <g fill="#f3c6b3" opacity=".9"><circle cx="18" cy="96" r="22" /><circle cx="44" cy="86" r="18" /><circle cx="330" cy="88" r="24" /><circle cx="306" cy="98" r="16" /><circle cx="150" cy="84" r="16" /></g>
   <path d="M-10 150 Q80 118 180 126 T370 140 V300 H-10Z" fill="url(#w2g)" />
   {/* back stall */}
-  <g className="w2-sw" opacity=".85"><path d="M122 86 L170 66 L218 86Z" fill="#f2a98c" /><rect x="122" y="86" width="96" height="8" rx="2" fill="#e8906f" /><path d="M130 94v40M210 94v40" stroke="#c9775c" strokeWidth="2.5" /><rect x="126" y="118" width="88" height="16" rx="3" fill="#eaa085" /></g>
+  <g className="w2-sw" opacity=".85"><path d="M122 86 L170 66 L218 86Z" fill="#f2a98c" /><rect x="122" y="86" width="96" height="8" rx="2" fill="#e8906f" /><path d="M130 94v40M210 94v40" stroke="#c9775c" strokeWidth="2.5" /><rect x="126" y="118" width="88" height="16" rx="3" fill="#eaa085" /><g fill="#fff4ea" stroke="#c9775c" strokeWidth="1.5"><rect x="136" y="100" width="20" height="14" rx="2" /><rect x="162" y="102" width="8" height="12" rx="1.5" /><rect x="176" y="100" width="12" height="14" rx="2" /><rect x="194" y="104" width="12" height="10" rx="5" /></g></g>
   {/* left stall: bangles and jewellery */}
   <g className="w2-sw">
     <path d="M2 126 L64 98 L130 126Z" fill="#d9603f" /><path d="M2 126 L64 98 L64 126Z" fill="#c9472f" opacity=".55" />
@@ -1821,10 +1827,12 @@ const HaatArt = () => <svg className="w2-svg" viewBox="0 0 360 300" role="img" a
     <path d="M104 262l-2 30M118 262l2 30" stroke="#5a3a6a" strokeWidth="6" strokeLinecap="round" />
     <rect x="124" y="242" width="16" height="18" rx="3" fill="#f05722" /><path d="M128 242a4 4 0 0 1 8 0" fill="none" stroke="#c2410c" strokeWidth="2" /><circle cx="132" cy="251" r="3" fill="#fff" />
   </g>
-  {/* second shopper */}
+  {/* second shopper: man in a panjabi carrying a gadget box */}
   <g className="w2-wk d2">
-    <circle cx="68" cy="236" r="8" fill="#7a4330" /><path d="M60 234a8 8 0 0 1 16-1v4c-3-5-11-6-16-3z" fill="#2b170f" />
-    <path d="M58 250c2-5 6-6 10-6s8 1 10 6l3 28H55z" fill="#2f6f8f" /><path d="M61 278l-1 18M75 278l1 18" stroke="#2b170f" strokeWidth="5" strokeLinecap="round" />
+    <circle cx="68" cy="234" r="8" fill="#7a4330" /><path d="M60 232a8 8 0 0 1 16-1c-2-3-12-4-16 1z" fill="#2b170f" /><path d="M63 240c2 2 8 2 10 0" stroke="#2b170f" strokeWidth="2" fill="none" />
+    <path d="M57 250c2-5 6-7 11-7s9 2 11 7l2 32H55z" fill="#2f6f8f" /><path d="M68 244v14" stroke="#cfe6f0" strokeWidth="1.6" />
+    <path d="M61 282l-1 14M75 282l1 14" stroke="#e9dccf" strokeWidth="5" strokeLinecap="round" />
+    <rect x="38" y="252" width="18" height="14" rx="2" fill="#f5b041" /><path d="M38 257h18M47 252v14" stroke="#c98a1c" strokeWidth="1.4" />
   </g>
   {/* Everymarkt rider on a scooter */}
   <g className="w2-rd">
@@ -1840,7 +1848,16 @@ const HaatArt = () => <svg className="w2-svg" viewBox="0 0 360 300" role="img" a
   <g className="w2-pl"><path d="M14 66c20-18 44-22 64-8" fill="none" stroke="#2b170f" strokeWidth="1.4" strokeDasharray="4 5" /><path d="M78 52l16 4-12 10-1-6z" fill="#fff" stroke="#2b170f" strokeWidth="1.4" strokeLinejoin="round" /></g>
   <g className="w2-pl d2"><path d="M300 170c18 6 30 22 26 40" fill="none" stroke="#2b170f" strokeWidth="1.4" strokeDasharray="4 5" /><path d="M316 160l18-2-8 14-3-6z" fill="#fff" stroke="#2b170f" strokeWidth="1.4" strokeLinejoin="round" /></g>
 </svg>
-function Welcome({ onStart, onLogin, onSignup }) {
+const WX_CATS = [['clothes', 'Fashion'], ['phone', 'Mobiles'], ['electronics', 'Electronics'], ['home', 'Home & living'], ['grocery', 'Groceries'], ['shoes', 'Shoes'], ['toys', 'Kids & toys'], ['beauty', 'Beauty & care'], ['sports', 'Sports'], ['books', 'Books'], ['watch', 'Watches'], ['kitchen', 'Kitchen']]
+const WX_FEAT = [['truck', 'Fast delivery', 'From ৳40 in Chattogram'], ['shield', 'Verified shops', 'Every seller is checked'], ['wallet', 'Pay your way', 'Cash, bKash or Nagad']]
+const wxHello = () => { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
+// The welcome screen shows only once per device: it is marked as seen the moment it appears, so a refresh,
+// a reload or reopening the app later goes straight to the store. Saved in localStorage (stays after the browser
+// closes), with sessionStorage as a backup for browsers that block localStorage.
+const WEL_KEY = 'pk_welcome_seen'
+const welSeen = () => { try { if (localStorage.getItem(WEL_KEY)) return true } catch { /* blocked */ } try { if (sessionStorage.getItem(WEL_KEY)) return true } catch { /* blocked */ } return false }
+const markWel = () => { try { localStorage.setItem(WEL_KEY, '1') } catch { /* blocked */ } try { sessionStorage.setItem(WEL_KEY, '1') } catch { /* blocked */ } }
+function Welcome({ user, bye = false, onStart, onLogin, onSignup }) {
   const [out, setOut] = useState(false)
   // phone status bar takes the welcome colour, and goes back when the screen closes
   useEffect(() => {
@@ -1849,32 +1866,41 @@ function Welcome({ onStart, onLogin, onSignup }) {
     m.setAttribute('content', '#fdeee4')
     return () => { if (had) m.setAttribute('content', old || ''); else m.remove() }
   }, [])
-  const leave = then => { if (out) return; writeLS('pk_wel', 1); if (lite()) return then(); setOut(true); setTimeout(then, 220) }
-  return <div className={'w2' + (out ? ' out' : '')}>
-    <button type="button" className="w2-skip" onClick={() => leave(onStart)}>Skip</button>
-    <header className="w2-top">
-      <span className="w2-brand" aria-label="Everymarkt"><img src="/logo-mark.webp?v=4" width="44" height="44" alt="" decoding="async" fetchpriority="high" /><b><span>Every</span>markt</b></span>
-      <p className="w2-at">at your <em>doorstep</em><svg viewBox="0 0 60 20" aria-hidden="true"><path d="M2 14c14-10 30-12 44-4" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="3 4" /><path d="M46 4l12 4-10 7-1-5z" fill="#e2483b" /></svg></p>
-      <h1>Your online <b>haat</b></h1>
-      <p className="w2-bn" lang="bn">আপনার হাট, আপনার দরজায়</p>
+  const leave = then => { if (out) return; markWel(); if (lite()) return then(); setOut(true); setTimeout(then, 220) }
+  const first = String(user?.name || '').trim().split(/\s+/)[0]
+  const chip = ([k, l]) => <span className="wx-chip" key={k + l}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{CAT_SVG[k]}</svg>{l}</span>
+  return <div className={'wx' + (out ? ' out' : '')}>
+    <div className="wx-bg" aria-hidden="true"><i /><i /><i /></div>
+    {!bye && <button type="button" className="wx-skip" onClick={() => leave(onStart)}>Skip</button>}
+    <header className="wx-top">
+      <span className="wx-brand" aria-label="Everymarkt"><img src="/logo-mark.webp?v=4" width="46" height="46" alt="" decoding="async" fetchpriority="high" /><b><span>Every</span>markt</b></span>
+      <span className={'wx-kick' + (bye ? ' bye' : '')}>{bye ? 'Logged out safely' : user ? `${wxHello()}${first ? ', ' + first : ''}` : 'Your online haat'}</span>
+      {bye ? <h1>See you again soon.<br /><b>Your cart is still here.</b></h1> : <h1>Everything you need,<br /><b>from shops you trust.</b></h1>}
+      <p className="wx-bn" lang="bn">সবার জন্য সব কিছু, আপনার দরজায়</p>
     </header>
-    <div className="w2-art">
+    <div className="wx-art">
       <HaatArt />
-      <span className="w2-pill a">Cash on delivery</span>
-      <span className="w2-pill b">Verified<br />local shops</span>
+      <span className="wx-pill a">Cash on delivery</span>
+      <span className="wx-pill b"><i aria-hidden="true">✓</i>Verified local shops</span>
     </div>
-    <div className="w2-info">
-      <div><b>Fashion, beauty<br />&amp; gifts</b><span>bKash · Nagad · Cash</span></div>
-      <div className="r"><b>Delivered across<br />Chattogram</b><span>&amp; all of Bangladesh</span></div>
+    <div className="wx-cats" aria-label="Fashion, mobiles, electronics, home, groceries, shoes, kids, beauty, sports, books and more">
+      <div className="wx-track" aria-hidden="true">{WX_CATS.map(chip)}{WX_CATS.map(([k, l]) => chip([k, l + ' ']))}</div>
     </div>
-    <div className="w2-cta">
-      <button type="button" className="w2-go" onClick={() => leave(onStart)}>Get started<i aria-hidden="true"><Icon n="chev" /></i></button>
-      <p>New here? <button type="button" onClick={() => leave(onSignup)}>Create an account</button><span aria-hidden="true"> · </span><button type="button" onClick={() => leave(onLogin)}>Log in</button></p>
+    <ul className="wx-feat">{WX_FEAT.map(([ic, t, d]) => <li key={t}><span><Icon n={ic} /></span><b>{t}</b><small>{d}</small></li>)}</ul>
+    <div className="wx-cta">
+      {bye ? <>
+        <button type="button" className="wx-go" onClick={() => leave(onLogin)}>Log in again<i aria-hidden="true"><Icon n="chev" /></i></button>
+        <div className="wx-alt"><button type="button" onClick={() => leave(onStart)}>Keep browsing</button><button type="button" onClick={() => leave(onSignup)}>New account</button></div>
+      </> : <>
+        <button type="button" className="wx-go" onClick={() => leave(onStart)}>{user ? 'Continue shopping' : 'Start shopping'}<i aria-hidden="true"><Icon n="chev" /></i></button>
+        {user ? <p>Signed in as <b>{user.email || user.name}</b></p>
+          : <p>New here? <button type="button" onClick={() => leave(onSignup)}>Create an account</button><span aria-hidden="true"> · </span><button type="button" onClick={() => leave(onLogin)}>Log in</button></p>}
+      </>}
     </div>
   </div>
 }
 
-// ---------------- Login / sign-up screen (soft wave hero + white sheet, marketplace for her) ----------------
+// ---------------- Login / sign-up screen (soft wave hero + white sheet) ----------------
 const PA_CSS = `
 .pa{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:#fff9f6;color:var(--ink,#1f1b18);isolation:isolate;scrollbar-width:none}
 .pa::-webkit-scrollbar{display:none}
@@ -1958,14 +1984,14 @@ const paCss = () => { if (typeof document === 'undefined' || document.getElement
 const PA_LINES = (shift, n) => Array.from({ length: n }, (_, i) => { const y = 20 + i * 11, a = 38 + i * 1.6; return `M-40 ${y + shift} C 110 ${y - a} 230 ${y + a + 30} 400 ${y + 6} S 640 ${y - a} 760 ${y + 18}` })
 const PA_W1 = PA_LINES(0, 26), PA_W2 = PA_LINES(14, 22)
 const PA_ITEMS = [
-  ['beauty', '8%', '58%', '52px', '-8deg', '0s', '5.5s'], ['bag', '74%', '44%', '58px', '7deg', '.12s', '6.5s', 'pk'],
-  ['jewelry', '42%', '58%', '42px', '5deg', '.24s', '5s'], ['shoes', '86%', '64%', '40px', '-6deg', '.36s', '7s'],
+  ['phone', '8%', '58%', '52px', '-8deg', '0s', '5.5s'], ['bag', '74%', '44%', '58px', '7deg', '.12s', '6.5s', 'pk'],
+  ['home', '42%', '58%', '42px', '5deg', '.24s', '5s'], ['shoes', '86%', '64%', '40px', '-6deg', '.36s', '7s'],
   ['clothes', '26%', '30%', '38px', '9deg', '.48s', '6s', 'pk'],
 ]
 const PA_HEART = <path d="M12 20.5s-7.8-4.7-9.6-9.7C1.2 7.4 3.1 4.2 6.4 4.2c2 0 3.5 1 5.6 3 2.1-2 3.6-3 5.6-3 3.3 0 5.2 3.2 4 6.6-1.8 5-9.6 9.7-9.6 9.7z" />
 const PA_TXT = {
-  login: ['Welcome back', <>Ready for something pretty? <b>Your favourites are waiting.</b></>],
-  signup: ['Create your account', <>Beauty, fashion, self-care and gifts from <b>verified sellers</b>, delivered to you.</>],
+  login: ['Welcome back', <>Good to see you again. <b>Your favourites are waiting.</b></>],
+  signup: ['Create your account', <>Fashion, gadgets, home, groceries and more from <b>verified sellers</b>, delivered to you.</>],
   forgot: ['Reset your password', <>Enter your account email and we will send you a <b>reset link</b>.</>],
   reset: ['Set a new password', <>Choose a new password for your <b>Everymarkt</b> account.</>],
 }
@@ -2121,7 +2147,14 @@ export default function App() {
   const open = useCallback(p => go('product', { p }), [go])
   const openTrack = useCallback(order => go('tracking', { order }), [go])
   const like = useCallback(id => setWish(w => w.includes(id) ? w.filter(x => x !== id) : [...w, id]), [])
-  const logout = useCallback(async () => { await safe(() => api.signOut()); setUser(null); tab('home'); say('You have been logged out') }, [tab, say])
+  // Log out: forget everything personal on this device's screen (orders, notifications, coupon, name and phone
+  // in the delivery form), then show the welcome screen in its "logged out" version. The cart and address stay.
+  const logout = useCallback(async () => {
+    await safe(() => api.signOut())
+    setUser(null); setOrders([]); setRets([]); setNotifs([]); setFollowing(new Set()); setLiveSt({}); setGate(null)
+    setCoupon(null); setPromo(''); writeLS('pk_promo', ''); setAddr(a => ({ ...a, name: '', phone: '' }))
+    setQ(''); collapse(() => { setDir('fade'); setStack([{ s: 'ob', bye: true }]) })
+  }, [collapse])
   const saveLoc = useCallback(v => {
     if (!v) return say('Add your area or full address')
     setLoc(v); writeLS('ms_loc', v); setAddr(a => ({ ...a, address: fullAddr(v), lat: v.lat, lng: v.lng })); say('Address saved'); back()
@@ -2237,7 +2270,7 @@ export default function App() {
     if (ev === 'PASSWORD_RECOVERY') { recov.current = true; setMode('reset'); setStack([{ s: 'auth' }]); return }
     if (!u) { setUser(null); return }
     setUser(p => (p?.id === u.id && p.is_admin === u.is_admin ? p : u))
-    if (!recov.current) setStack(st => { const top = st[st.length - 1].s; return top === 'splash' || top === 'ob' || (top === 'auth' && depth.current === 0) ? [{ s: 'home' }] : st })
+    if (!recov.current) setStack(st => { const top = st[st.length - 1].s; return top === 'splash' || (top === 'auth' && depth.current === 0) ? [{ s: 'home' }] : st })
   }), [])
   // use the name / phone given at registration to pre-fill delivery details
   useEffect(() => { if (user?.id && user.id !== 'local') setAddr(a => ({ ...a, name: a.name || user.name || '', phone: a.phone || user.mobile || '' })) }, [user])
@@ -2271,7 +2304,7 @@ export default function App() {
       const nm = id => byIdR.current.get(String(id))?.name || null
       try {
         if (add.length) await sb.from('wishlists').upsert(add.map(id => ({ device_id: dv, product_id: String(id), product_name: nm(id), user_id: uid, user_label: label })), { onConflict: 'device_id,product_id', ignoreDuplicates: true })
-        for (const id of del) await sb.from('wishlists').delete().eq('device_id', dv).eq('product_id', String(id))
+        if (del.length) await sb.from('wishlists').delete().eq('device_id', dv).in('product_id', del.map(String))
       } catch { /* wishlist stays local */ }
     }, 600)
     return () => clearTimeout(t)
@@ -2279,7 +2312,7 @@ export default function App() {
   useEffect(() => {
     if (cur.s !== 'splash') return
     let on = true
-    Promise.all([safe(() => api.restoreUser()), new Promise(r => setTimeout(r, user ? 250 : 450))]).then(([u]) => { if (!on) return; if (recov.current || api.LINK_EXPIRED) return tab('auth'); if (u) setUser(u); let r = ''; try { r = sessionStorage.getItem('pk_after') || ''; sessionStorage.removeItem('pk_after') } catch { /* storage unavailable */ } if (r === 'checkout' && (u || user)) { tab('cart'); say('You are logged in. Continue to checkout.', 3000) } else if (!u && !user && !DEEP && !readLS('pk_wel', 0)) { setDir('fade'); setStack([{ s: 'ob' }]) } else tab('home') })
+    Promise.all([safe(() => api.restoreUser()), new Promise(r => setTimeout(r, user ? 250 : 450))]).then(([u]) => { if (!on) return; if (recov.current || api.LINK_EXPIRED) return tab('auth'); if (u) setUser(u); let r = ''; try { r = sessionStorage.getItem('pk_after') || ''; sessionStorage.removeItem('pk_after') } catch { /* storage unavailable */ } if (r === 'checkout' && (u || user)) { tab('cart'); say('You are logged in. Continue to checkout.', 3000) } else if (!DEEP && !api.AUTH_RETURN && !welSeen()) { markWel(); setDir('fade'); setStack([{ s: 'ob' }]) } else tab('home') })
     return () => { on = false }
   }, [])
   useEffect(() => { if (s === 'orders' || s === 'tracking' || s === 'profile') safe(() => api.getOrders(user?.id), null).then(o => { if (o) setOrders(o) }) }, [s, user])
@@ -2360,6 +2393,7 @@ export default function App() {
   }, [prods, shops])
   const actN = useMemo(() => orders.filter(o => (liveSt[o.order_no] ?? (o.status || 0)) < 3).length, [orders, liveSt])
   const openShop = useCallback(shop => go('shop', { shop }), [go])
+  const openSearch = useCallback(() => go('search', { q: '' }), [go])
   // "Shops" (home quick action, profile): go home if needed, then bring the shop row into view
   const toShops = useCallback(() => { const sc = () => document.getElementById('hm-shops')?.scrollIntoView({ behavior: lite() ? 'auto' : 'smooth', block: 'start' }); if (s === 'home') sc(); else { tab('home'); setTimeout(sc, 380) } }, [s, tab])
   // Profile → Edit: name + mobile saved to the account (and the profiles table used at checkout)
@@ -2522,9 +2556,9 @@ export default function App() {
   const adminDo = async (fn, ok) => { if (!admin) return; try { await fn(); await load(); say(ok) } catch (e) { say(e?.message || 'Something went wrong. Try again.') } }
 
   let body
-  if (s === 'splash') return <div className="app"><div className="splash"><div className="lgcard sp-card" style={SPLASH.card}><div className="lk col" aria-label="Everymarkt" style={SPLASH.lk}><img className="bmk" src="/logo-mark.webp?v=4" width="76" height="76" alt="" decoding="async" fetchpriority="high" style={SPLASH.img} /><span className="wm" style={SPLASH.wm}><span className="bp">Every</span><span className="bi">markt</span></span></div></div><div>The marketplace for her</div><div className="sbar"><i /></div></div></div>
+  if (s === 'splash') return <div className="app"><div className="splash"><div className="lgcard sp-card" style={SPLASH.card}><div className="lk col" aria-label="Everymarkt" style={SPLASH.lk}><img className="bmk" src="/logo-mark.webp?v=4" width="76" height="76" alt="" decoding="async" fetchpriority="high" style={SPLASH.img} /><span className="wm" style={SPLASH.wm}><span className="bp">Every</span><span className="bi">markt</span></span></div></div><div>Everything you need, from shops you trust</div><div className="sbar"><i /></div></div></div>
 
-  if (s === 'ob') body = <Welcome onStart={() => tab('home')} onLogin={() => { tab('home'); goLogin() }} onSignup={() => { tab('home'); pending.current = null; setMode('signup'); go('auth') }} />
+  if (s === 'ob') body = <Welcome user={authed ? user : null} bye={!!cur.bye} onStart={() => tab('home')} onLogin={() => { tab('home'); goLogin() }} onSignup={() => { tab('home'); pending.current = null; setMode('signup'); go('auth') }} />
 
   if (s === 'auth') body = <AuthScreen mode={mode} setMode={setMode} form={form} setForm={setForm} showPw={showPw} setShowPw={setShowPw} shake={shake} busy={busy} onSubmit={login} onClose={closeAuth}
     onGoogle={() => { try { sessionStorage.setItem('pk_after', pending.current || '') } catch { /* storage unavailable */ } api.signInWithGoogle().catch(e => bad(e?.message || 'Google login failed')) }} />
@@ -2550,7 +2584,7 @@ export default function App() {
     {!dq && <>
       <div className="hm-hero"><Banner shop={tab} go={go} open={open} cats={cats} prods={prods} /></div>
       {cats.length > 0 && <section className="hcat"><div className="sec"><span>Shop by category</span><a onClick={() => tab('categories')}>See all</a></div>
-        <div className={'hc-grid' + (cats.length > 5 ? ' two' : '')} style={{ '--ct': cats.length <= 7 ? cats.length : Math.ceil(cats.length / 2), '--cd': cats.length <= 12 ? cats.length : Math.ceil(cats.length / 2) }}>{cats.map(c => <button key={c.id} type="button" className="hc" onClick={() => go('category', { c })}><span><CatIcon c={c} /></span><b>{c.name}</b></button>)}</div></section>}
+        <div className={'hc-grid' + (cats.length > 5 ? ' two' : '') + (cats.length <= 10 ? ' fit' : '')} style={{ '--ct': cats.length <= 7 ? cats.length : Math.ceil(cats.length / 2), '--cd': cats.length <= 12 ? cats.length : Math.ceil(cats.length / 2) }}>{cats.map(c => <button key={c.id} type="button" className="hc" onClick={() => go('category', { c })}><span><CatIcon c={c} /></span><b>{c.name}</b></button>)}</div></section>}
       <QuickRow items={quick} />
       <div className="hst">
         <button type="button" className="hst-c" onClick={() => go('address')}><i><Icon n="pin" /></i><span><small>Deliver to</small><b>{loc.area || loc.city || 'Set your location'}</b></span></button>
@@ -2570,7 +2604,7 @@ export default function App() {
     </>}</div>
 
   if (s === 'categories') body = <><Hdr title="Categories" back={back} /><div className="scr">
-    <div className="cats">{cats.map((c, i) => <button key={c.id} style={{ '--i': i }} className="cat rise" onClick={() => go('category', { c })}><span><CatIcon c={c} /></span>{c.name}<small style={{ color: '#8a817a', fontWeight: 400 }}>{catCount.get(c.id) || 0} items</small></button>)}
+    <div className="cats">{cats.map((c, i) => <button key={c.id} style={{ '--i': i }} className="cat rise" onClick={() => go('category', { c })}><span><CatIcon c={c} /></span>{c.name}<small style={{ color: '#8a817a', fontWeight: 400 }}>{catCount.get(c.id) || 0} item{catCount.get(c.id) === 1 ? '' : 's'}</small></button>)}
       {admin && <button className="cat" style={{ background: '#ffffff99', border: '2px dashed #ead4c8' }} onClick={() => go('manage')}><span>＋</span>Add Category</button>}</div></div></>
 
   if (s === 'category') body = <><Hdr title={cur.c.name} back={() => { setChip('All'); back() }} /><div className="scr">
@@ -2701,7 +2735,7 @@ export default function App() {
     <select className="inp" value={np.category_id} onChange={e => setNp(p => ({ ...p, category_id: e.target.value }))}><option value="">Select category</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
     <button className="btn" onClick={() => { if (!np.name || !np.price || !np.category_id) return say('Fill all fields'); adminDo(async () => { await api.addProduct({ ...np, price: +np.price, image_url: np.image_url || null }); setNp({ name: '', price: '', category_id: '', image_url: '' }) }, 'Product added') }}>Add Product</button></div></>
 
-  return <div className="app">{!['ob', 'auth'].includes(s) && <Nav {...{ s, count, tab }} />}<main className="main"><div key={s + stack.length} className={'pg ' + dir}>{body}</div></main><Toast api={toastR} />{gate && <LoginSheet why={gate} onLogin={() => openAuth('login')} onSignup={() => openAuth('signup')} onGoogle={googleGate} onClose={() => setGate(null)} />}</div>
+  return <div className="app">{!['ob', 'auth'].includes(s) && <Nav {...{ s, count, tab, onSearch: openSearch }} />}<main className="main"><div key={s + stack.length} className={'pg ' + dir}>{body}</div></main><Toast api={toastR} />{gate && <LoginSheet why={gate} onLogin={() => openAuth('login')} onSignup={() => openAuth('signup')} onGoogle={googleGate} onClose={() => setGate(null)} />}</div>
 }
 
 const FEAT_CSS = `
@@ -3483,41 +3517,62 @@ html.lite .os-ride,html.lite .os-sp path,html.lite .os-fl,html.lite .sp2>i{anima
 @media(max-width:340px){.grid{gap:12px 8px!important}.cinfo h4{font-size:13px}}
 .qa{grid-template-columns:minmax(0,1fr)}.qa>*{min-width:0}.qa-m{overflow-wrap:anywhere}.qa .btn{flex:none}
 
-/* ================= Welcome v2: illustrated haat poster ================= */
-.w2{flex:1;min-height:100dvh;position:relative;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.6vh,14px);justify-content:space-between;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));color:#2b170f;text-align:center;background:radial-gradient(70% 40% at 50% 0,#fff6f0,#0000 70%),linear-gradient(180deg,#fdf0e7,#fbe6da 60%,#f9dccd);scrollbar-width:none}
-.w2::-webkit-scrollbar{display:none}
-.w2>*{width:100%;max-width:440px}
-.w2-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:auto;max-width:none;min-height:36px;padding:0 16px;border-radius:99px;border:1px solid #f0d3c3;background:#ffffffa6;color:#8a4a32;font:inherit;font-size:13px;font-weight:600;cursor:pointer;z-index:3}
-.w2-top{display:grid;justify-items:center;gap:2px;padding-top:34px}
-.w2-brand{display:inline-flex;align-items:center;gap:10px}
-.w2-brand img{width:44px;height:44px;border-radius:14px;box-shadow:0 8px 18px -8px #d9480f99}
-.w2-brand b{font-size:clamp(28px,4.6vh,36px);font-weight:800;letter-spacing:-.04em;color:#1f1b18}
-.w2-brand b span{color:#f05722}
-.w2-at{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c9472f}
-.w2-at em{font-style:normal;color:#2b170f}
-.w2-at svg{width:46px;height:16px;color:#2b170f}
-.w2 h1{margin:2px 0 0;font-size:clamp(30px,5.4vh,42px);line-height:1.05;font-weight:500;letter-spacing:-.03em;color:#2b170f}
-.w2 h1 b{font-weight:800;color:#c9472f;font-style:italic}
-.w2-bn{margin:0;font-size:15px;font-weight:600;color:#8a4a32;font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif}
-.w2-art{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;align-content:center}
-.w2-svg{width:100%;height:auto;max-height:50vh;display:block;overflow:visible;-webkit-mask-image:linear-gradient(#000 90%,#0000),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 90%,#0000),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
-.w2-pill{position:absolute;z-index:2;font-size:clamp(12px,1.8vh,14px);font-weight:800;letter-spacing:.02em;line-height:1.15;text-transform:uppercase;box-shadow:0 10px 20px -10px #8a3a2699}
-.w2-pill.a{left:16%;top:30%;padding:10px 18px;border-radius:99px;background:#c2410c;color:#fff;transform:rotate(-3deg)}
-.w2-pill.b{right:4%;top:4%;padding:9px 16px;border-radius:24px;background:#fff;color:#2b170f;transform:rotate(3deg)}
-.w2-info{display:flex;justify-content:space-between;gap:12px;text-align:left}
-.w2-info>div{display:grid;gap:3px}
-.w2-info b{font-size:clamp(14px,2.1vh,17px);font-weight:800;line-height:1.15;letter-spacing:.01em;text-transform:uppercase;color:#c9472f}
-.w2-info span{font-size:12.5px;font-weight:700;color:#2b170f}
-.w2-info .r{text-align:right}
-.w2-cta{display:grid;gap:10px;justify-items:center;padding-top:4px}
-.w2-go{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:99px;background:#2b170f;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 16px 30px -14px #2b170fcc;transition:transform .25s var(--spring,ease)}
-.w2-go i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f05722}
-.w2-go i svg{width:18px;height:18px}
-.w2-go:active{transform:scale(.97)}
-.w2-go:focus-visible,.w2-cta p button:focus-visible,.w2-skip:focus-visible{outline:3px solid #f0572266;outline-offset:3px}
-.w2-cta p{margin:0;font-size:13.5px;color:#6f4a3c}
-.w2-cta p button{border:0;background:none;padding:6px 2px;font:inherit;font-weight:700;color:#c2410c;cursor:pointer}
-/* gentle life: stalls sway, shoppers walk, rider bobs, planes drift (transform only) */
+/* ================= Welcome v3: shown every time the store opens ================= */
+.wx{flex:1;min-height:100dvh;position:relative;isolation:isolate;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:clamp(8px,1.8vh,16px);padding:calc(16px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));color:#2b170f;text-align:center;background:linear-gradient(180deg,#fff8f3 0,#fdeee4 46%,#fbe3d5 100%)}
+.wx::-webkit-scrollbar{display:none}
+.wx>*:not(.wx-bg):not(.wx-skip){width:100%;max-width:460px;position:relative;z-index:1}
+/* soft moving colour blobs behind everything */
+.wx-bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.wx-bg i{position:absolute;border-radius:50%;filter:blur(40px);opacity:.55;animation:wxBlob 14s ease-in-out infinite alternate}
+.wx-bg i:nth-child(1){width:62vmax;height:62vmax;left:-26vmax;top:-30vmax;background:#ffc9a8}
+.wx-bg i:nth-child(2){width:46vmax;height:46vmax;right:-22vmax;top:22%;background:#ffd9a0;animation-delay:-5s;opacity:.4}
+.wx-bg i:nth-child(3){width:54vmax;height:54vmax;left:-10vmax;bottom:-34vmax;background:#f8a27a;animation-delay:-9s;opacity:.35}
+@keyframes wxBlob{to{transform:translate3d(6%,5%,0) scale(1.08)}}
+.wx-skip{position:absolute;z-index:3;right:max(14px,env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));min-height:36px;padding:0 16px;border-radius:99px;border:1px solid #ffffffcc;background:#ffffff99;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#8a4a32;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px -10px #c2410c88}
+.wx-top{display:grid;justify-items:center;gap:6px;padding-top:30px;z-index:3!important}
+.wx-brand{display:inline-flex;align-items:center;gap:10px}
+.wx-brand img{width:46px;height:46px;border-radius:15px;box-shadow:0 10px 22px -8px #d9480f99,0 0 0 3px #fff}
+.wx-brand b{font-size:clamp(28px,4.4vh,36px);font-weight:800;letter-spacing:-.04em;color:#1f1b18}
+.wx-brand b span{color:#f05722}
+.wx-kick{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:5px 12px;border-radius:99px;background:#ffffffb3;border:1px solid #fff;color:#c2410c;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 6px 14px -10px #c2410c99}
+.wx-kick::before{content:'';width:7px;height:7px;border-radius:50%;background:#1f8a54;box-shadow:0 0 0 3px #1f8a5426}
+.wx h1{margin:4px 0 0;font:600 min(40px,4.6vh,7.6vw)/1.08 'Zilla Slab','Inter',system-ui,sans-serif;letter-spacing:-.02em;color:#2b170f;text-wrap:balance}
+.wx h1 b{font-weight:700;background:linear-gradient(100deg,#c2410c,#f05722 60%,#ff8a4c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wx-bn{margin:0;font-size:15px;font-weight:600;color:#8a4a32;font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif}
+.wx-art{flex:1 1 auto;min-height:0;display:grid;place-items:center;align-content:center;margin-top:-4px}
+.wx-art::before{content:'';position:absolute;left:8%;right:8%;bottom:4%;height:18%;border-radius:50%;background:#e5784a;filter:blur(24px);opacity:.25;z-index:-1}
+.w2-svg{width:100%;height:auto;max-height:42vh;display:block;overflow:visible;-webkit-mask-image:linear-gradient(#000 88%,#0000),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 88%,#0000),linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-composite:intersect}
+.wx-pill{position:absolute;z-index:2;display:inline-flex;align-items:center;gap:6px;font-size:clamp(11.5px,1.7vh,13px);font-weight:800;letter-spacing:.03em;text-transform:uppercase;line-height:1.1;box-shadow:0 12px 22px -10px #8a3a2699;animation:wxFloat 4.5s ease-in-out infinite alternate}
+.wx-pill.a{left:6%;top:30%;padding:10px 16px;border-radius:99px;background:linear-gradient(120deg,#c2410c,#f05722);color:#fff;rotate:-3deg}
+.wx-pill.b{right:2%;top:2%;padding:8px 14px 8px 8px;border-radius:99px;background:#fff;color:#2b170f;rotate:3deg;animation-delay:-2s}
+.wx-pill.b i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1f8a54;color:#fff;font-style:normal;font-size:12px}
+@keyframes wxFloat{to{translate:0 -6px}}
+/* categories: an endless gentle scroll, so everyone sees their kind of shop */
+.wx-cats{z-index:2!important;padding:4px 0 10px;margin-bottom:-6px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#0000,#000 10%,#000 90%,#0000);mask-image:linear-gradient(90deg,#0000,#000 10%,#000 90%,#0000)}
+.wx-track{display:flex;width:max-content;animation:wxRoll 34s linear infinite}
+.wx-chip{flex:none;display:inline-flex;align-items:center;gap:7px;margin-right:8px;padding:8px 14px 8px 10px;border-radius:99px;background:#ffffffc7;border:1px solid #fff;color:#2b170f;font-size:13px;font-weight:700;white-space:nowrap;box-shadow:0 6px 14px -10px #c2410c88}
+.wx-chip svg{width:18px;height:18px;color:#f05722}
+@keyframes wxRoll{to{transform:translateX(-50%)}}
+/* three reasons to shop */
+.wx-feat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wx-feat li{display:grid;justify-items:center;gap:3px;padding:12px 6px 11px;border-radius:20px;background:#ffffffb8;border:1px solid #fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 22px -16px #c2410c}
+.wx-feat span{display:grid;place-items:center;width:36px;height:36px;margin-bottom:3px;border-radius:12px;color:#fff;background:linear-gradient(135deg,#ffa66e,#f05722);box-shadow:0 8px 14px -8px #d9480fcc}
+.wx-feat span .ico{width:19px;height:19px}
+.wx-feat b{font-size:13px;line-height:1.15;color:#2b170f}
+.wx-feat small{font-size:11px;line-height:1.25;color:#8a6a5c}
+.wx-cta{display:grid;gap:8px;justify-items:center}
+.wx-go{position:relative;overflow:hidden;width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:99px;background:#2b170f;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 18px 32px -14px #2b170fcc;transition:transform .25s var(--spring,ease)}
+.wx-go::after{content:'';position:absolute;top:0;bottom:0;left:-50%;width:35%;background:linear-gradient(100deg,#0000,#ffffff33,#0000);transform:skewX(-20deg);animation:wxShine 3.6s ease-in-out infinite 1.4s}
+@keyframes wxShine{0%,60%{left:-50%}100%{left:140%}}
+.wx-go i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f05722;transition:transform .3s var(--spring,ease)}
+.wx-go:hover i{transform:translateX(3px)}
+.wx-go i svg{width:18px;height:18px}
+.wx-go:active{transform:scale(.97)}
+.wx-go:focus-visible,.wx-cta p button:focus-visible,.wx-skip:focus-visible{outline:3px solid #f0572266;outline-offset:3px}
+.wx-cta p{margin:0;font-size:13.5px;color:#6f4a3c;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx-cta p b{color:#2b170f}
+.wx-cta p button{border:0;background:none;padding:6px 2px;font:inherit;font-weight:700;color:#c2410c;cursor:pointer}
+/* gentle life in the illustration: stalls sway, shoppers walk, rider bobs, planes drift (transform only) */
 .w2-sw{animation:w2Sw 5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 .w2-sw.d2{animation-delay:-2.5s}
 .w2-wk{animation:w2Wk .9s ease-in-out infinite alternate}
@@ -3533,13 +3588,16 @@ html.lite .os-ride,html.lite .os-sp path,html.lite .os-fl,html.lite .sp2>i{anima
 @keyframes w2Rk{to{transform:translateX(-10px)}}
 @keyframes w2Pl{to{transform:translate(4px,-5px)}}
 @keyframes w2Sp{to{stroke-dashoffset:-24}}
-.w2>*{animation:up .5s var(--out,ease) both}.w2>.w2-art{animation-delay:.08s}.w2>.w2-info{animation-delay:.14s}.w2>.w2-cta{animation-delay:.2s}
-.w2.out>*{animation:wlOut .22s ease both}
-html.lite .w2 *,html.lite .w2>*{animation:none!important}
-@media(prefers-reduced-motion:reduce){.w2 *,.w2>*{animation:none!important}}
-@media(max-height:680px){.w2-bn{display:none}.w2-svg{max-height:38vh}.w2{gap:6px}.w2-top{padding-top:30px}}
-@media(max-width:350px){.w2{padding-inline:14px}.w2-pill.a{left:6%}.w2-info b{font-size:13px}}
-@media(min-width:900px){.w2{justify-content:center}.w2-svg{max-height:46vh}}
+/* entrance: each block rises in turn */
+.wx>.wx-top,.wx>.wx-art,.wx>.wx-cats,.wx>.wx-feat,.wx>.wx-cta{animation:up .55s var(--out,ease) both}
+.wx>.wx-art{animation-delay:.08s}.wx>.wx-cats{animation-delay:.14s}.wx>.wx-feat{animation-delay:.2s}.wx>.wx-cta{animation-delay:.26s}
+.wx.out>*:not(.wx-bg){animation:wlOut .22s ease both}
+html.lite .wx *,html.lite .wx>*{animation:none!important}
+@media(prefers-reduced-motion:reduce){.wx *,.wx>*{animation:none!important}}
+@media(max-height:720px){.wx-pill.b{top:12%}.wx-bn{display:none}.w2-svg{max-height:32vh}.wx{gap:8px}.wx-top{padding-top:28px}.wx-feat small{display:none}.wx-feat li{padding:9px 4px}}
+@media(max-height:600px){.wx-feat{display:none}}
+@media(max-width:350px){.wx{padding-inline:14px}.wx-pill.a{left:2%}.wx-feat b{font-size:12px}}
+@media(min-width:900px){.wx{justify-content:center;gap:18px}.w2-svg{max-height:40vh}.wx>*:not(.wx-bg):not(.wx-skip){max-width:520px}}
 /* ---------- home: location bar (pin + "Delivery to" address), greeting headline below ---------- */
 .hm2 .hm-loc{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:2px 0;-webkit-tap-highlight-color:transparent}
 .hm-loc .hl-pin{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:#fff;color:#f05722;box-shadow:0 4px 14px #f0572226;position:relative;transition:transform .3s var(--spring,ease)}
@@ -3589,4 +3647,60 @@ html .app .scr.hm2 .hstick::before{inset:-1px 0 -4px;opacity:0;animation:none;tr
 @media(min-width:900px){.scr.hm2 .hm-hl{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){.scr.hm2 .hm-hl{animation:none}.hm-bar::before,html .app .scr.hm2 .hstick::before{transition:none}}
 html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
+
+/* ---------- fixes (Dec 2026) ---------- */
+/* product rails: scroll-snap aligned the first card to the very screen edge, ignoring the padding */
+.rail-s{scroll-padding-inline:18px}
+@media(min-width:900px){.rail-s{scroll-padding-inline:36px}}
+/* home categories: a short list fills the whole width in even columns instead of leaving a gap on the right */
+.hc-grid.fit,.hc-grid.fit.two{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));justify-content:stretch;overflow:visible;scroll-snap-type:none;gap:14px 8px;margin:0}
+.hc-grid.fit .hc span{width:54px;height:54px;border-radius:18px}
+.hc-grid.fit .hc b{font-size:11.5px}
+@media(min-width:700px){.hc-grid.fit,.hc-grid.fit.two{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}}
+/* welcome after log-out */
+.wx-kick.bye{color:#2b170f}
+.wx-alt{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.wx-alt button{min-height:50px;border-radius:99px;border:1.5px solid #f0d3c3;background:#ffffffc7;color:#c2410c;font:inherit;font-size:15px;font-weight:700;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .25s var(--spring,ease),background .2s}
+.wx-alt button:active{transform:scale(.97)}
+@media(hover:hover){.wx-alt button:hover{background:#fff}}
+.wx-alt button:focus-visible{outline:3px solid #f0572266;outline-offset:3px}
+
+/* ---------- phone tab bar: floating white pill + round search button (Dec 2026) ----------
+   Selectors start with nav.nav.lq so they win over the older nav layers above. */
+.nv-pill{display:contents}
+@media(min-width:900px){nav.nav .nv-fab{display:none!important}}
+@media(max-width:899px){
+  nav.nav.lq{display:flex;flex-direction:row;align-items:center;gap:12px;margin:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(#fbf3ef00,#ffffffee 45%);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:space-between}
+  html.lite nav.nav.lq{background:#fff}
+  nav.nav.lq.hide-m{display:none}
+  nav.nav.lq .nv-blob{display:none!important}
+  nav.nav.lq .nv-pill{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:#fff;border:1px solid #f1e7e1;box-shadow:inset 0 1px 0 #fff,0 16px 34px -14px #7c2d1259,0 3px 10px -4px #7c2d1220}
+  nav.nav.lq .nv-pill button{flex:1 1 0;min-width:40px;min-height:50px;height:50px;margin:0;padding:0;gap:8px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:0;color:#9a8e86;background:none;box-shadow:none;overflow:visible;transform:none;transition:flex-grow .4s var(--spring,ease),background .25s,color .25s}
+  nav.nav.lq .nv-pill button::before,nav.nav.lq .nv-pill button::after{display:none!important}
+  nav.nav.lq .nv-pill button span{width:24px;height:24px;display:grid;place-items:center;animation:none;transform:none;filter:none;opacity:1;flex:none}
+  nav.nav.lq .nv-pill .ico{width:23px;height:23px;stroke-width:1.9}
+  nav.nav.lq .nv-pill button.on{flex:0 0 auto;padding:0 16px 0 13px;gap:7px;justify-content:center;background:#fff0e6;color:#d9480f;box-shadow:inset 0 0 0 1px #ffe2d2}
+  nav.nav.lq .nv-pill .nl{display:none}
+  nav.nav.lq .nv-pill button.on .nl{display:inline-block;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.1px;color:#7c2d12;white-space:nowrap;overflow:visible;text-overflow:clip;animation:nlIn .35s var(--out,ease) both}
+  nav.nav.lq .nv-pill button.on .nl[data-short]{font-size:0}
+  nav.nav.lq .nv-pill button.on .nl[data-short]::after{content:attr(data-short);font-size:13.5px}
+  nav.nav.lq .nv-pill button:active{transform:scale(.93)}
+  nav.nav.lq .nv-pill .rp,nav.nav.lq .nv-fab .rp{display:none!important}
+  @media(hover:hover){nav.nav.lq .nv-pill button:not(.on):hover{color:#d9480f}}
+  nav.nav.lq .nv-pill em{position:absolute;top:5px;right:auto;left:calc(50% + 3px);z-index:2;margin:0;min-width:17px;height:17px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;line-height:1;background:linear-gradient(135deg,#ff6b3d,#f05722);color:#fff;box-shadow:0 0 0 2px #fff;animation:none}
+  nav.nav.lq .nv-pill button.on em{left:26px;top:6px}
+  nav.nav.lq .nv-pill button:focus-visible,nav.nav.lq .nv-fab:focus-visible{outline:3px solid #f0572266;outline-offset:2px}
+  nav.nav.lq .nv-fab{flex:0 0 62px;display:grid;place-items:center;width:62px;height:62px;min-height:0;margin:0;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer;font-size:0;color:#fff;background:radial-gradient(120% 120% at 30% 20%,#ff8a4c 0,#f05722 48%,#c2410c 100%);box-shadow:0 14px 28px -10px #d9480fcc,0 4px 10px -4px #c2410c66,inset 0 2px 0 #ffffff55;transition:transform .3s var(--spring,ease);-webkit-tap-highlight-color:transparent}
+  nav.nav.lq .nv-fab::before,nav.nav.lq .nv-fab::after{display:none!important}
+  nav.nav.lq .nv-fab .ico{width:25px;height:25px;stroke-width:2.2;color:#fff}
+  nav.nav.lq .nv-fab:active{transform:scale(.9)}
+}
+@media(max-width:360px){
+  nav.nav.lq{gap:8px;padding-inline:10px}
+  nav.nav.lq .nv-pill button.on{padding:0 12px 0 10px}
+  nav.nav.lq .nv-pill button.on .nl,nav.nav.lq .nv-pill button.on .nl[data-short]::after{font-size:12.5px}
+  nav.nav.lq .nv-pill button{min-width:36px}
+  nav.nav.lq .nv-fab{flex-basis:56px;width:56px;height:56px}
+}
+@media(prefers-reduced-motion:reduce){nav.nav.lq .nv-pill button,nav.nav.lq .nv-fab{transition:none}nav.nav.lq .nv-pill button.on .nl{animation:none}}
 `

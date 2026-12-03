@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 const hashq = typeof location !== 'undefined' ? location.hash + location.search : ''
 export const RECOVERY_LINK = /type=recovery/.test(hashq)
 export const LINK_EXPIRED = /error_code=otp_expired|error_description=[^&]*expired/i.test(hashq)
+// Coming back from Google / an email link: the store opens straight on the right screen, not the welcome page
+export const AUTH_RETURN = /access_token=|[?&]code=|error_description=|type=(recovery|signup|magiclink)/.test(hashq)
 const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_ANON_KEY
 // Only the public anon key is used here. NEVER put the service_role key or any payment secret in frontend code.
 // Every request gets a time limit, so a weak mobile signal shows an error instead of spinning forever.
