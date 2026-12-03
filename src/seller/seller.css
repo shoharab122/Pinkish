@@ -554,3 +554,10 @@ input:-webkit-autofill{-webkit-box-shadow:0 0 0 40px #fff inset;-webkit-text-fil
 .slx .bm,.sa-lg{background:#f05722;overflow:hidden}
 .slx .bm img,.sa-brand .sa-lg .bmk{width:100%!important;height:100%!important;object-fit:cover}
 .sl-logo .bmk{border-radius:10px}
+
+/* ---------- photo review: new photos, logo and cover wait for Everymarkt ---------- */
+.sl-prv{display:flex;gap:7px;align-items:flex-start;margin:6px 0 0!important;padding:8px 10px;border-radius:12px;background:#fff4e5;color:#9a5a00;font-size:.78rem;font-weight:600;line-height:1.4}
+.sl-prv .ico{flex:none;margin-top:1px}.sl-prv span{min-width:0;overflow-wrap:anywhere}
+.sl-prv.bad{background:#fdf2ec;color:var(--bad)}
+.sl-shopset>.sl-prv{margin:0!important}
+.sl-cover-pv .sl-ph-tag{z-index:1}

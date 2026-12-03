@@ -857,3 +857,20 @@ html.adm-on body{position:fixed;inset:0;width:100%}
 .bm,.al-lg{background:#f05722;overflow:hidden}
 .bm img,.al-lg .bmk{width:100%!important;height:100%!important;object-fit:cover;border-radius:0}
 .invp .ih .lk .bmk{border-radius:12px}
+
+/* ---------- photo review: sellers' new photos wait for approval ---------- */
+.prv{display:grid;gap:12px}
+.prv .rh h2{display:flex;align-items:center;gap:8px;margin:0}
+.prv>.mut{margin:0}
+.prv-c{display:grid;gap:10px;padding:12px;border-radius:20px;background:#fffaf7;border:1px solid var(--edge);content-visibility:auto;contain-intrinsic-size:auto 260px}
+.prv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.prv-h .g1{flex:1 1 180px;min-width:0;display:grid}.prv-h .g1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prv-h small{color:var(--mut);font-size:.78rem}
+.prv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.prv-i{position:relative;display:block;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--edge)}
+.prv-i img{width:100%;height:100%;object-fit:contain;display:block}
+.prv-i em{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:99px;background:#1f1b18b3;color:#fff;font-style:normal;font-size:.66rem;font-weight:700}
+.prv-i.bad{display:grid;place-items:center;padding:8px;text-align:center}.prv-i.bad em{position:static;background:none;color:var(--er)}
+.prv-old summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--p1);padding:2px 0}
+.prv-old .prv-g{margin-top:8px;opacity:.85}
+.prv-c .rsn{margin:0}
+@media(max-width:560px){.prv-g{grid-template-columns:repeat(2,1fr)}}

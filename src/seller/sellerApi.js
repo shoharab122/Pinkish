@@ -18,6 +18,7 @@ const fail = (e, fb = 'Something went wrong. Please try again.') => {
   if (/failed to fetch|network|load failed/i.test(m)) return new Error('No internet connection. Check your data and try again.')
   if (/jwt|not authenticated|refresh token/i.test(m)) return new Error('Please log in again.')
   if (/row-level|permission denied/i.test(m)) return new Error('You are not allowed to do that. Refresh and try again.')
+  if (/must be uploaded through Seller Centre|at most 8 photos/i.test(m)) return new Error(m)
   return new Error(m && m.length < 220 && !TECH.test(m) ? m : fb)
 }
 // Sellers sell only through Everymarkt: no phone numbers, messenger names or links in public text.
@@ -220,7 +221,20 @@ export async function myProducts(shopId) {
 }
 export const PHOTOS = 4
 // Photos already saved on a product (older products only have the single cover image_url).
-export const existingImages = p => (Array.isArray(p?.images) && p.images.filter(Boolean).length ? p.images.filter(Boolean) : p?.image_url ? [p.image_url] : [])
+// Photos waiting for Everymarkt's review count as the product's photos while the seller edits it.
+const list = v => (Array.isArray(v) ? v.filter(Boolean) : [])
+export const existingImages = p => {
+  const pend = p?.photo_status === 'pending' ? list(p?.pending_images) : []
+  if (pend.length) return pend
+  const a = list(p?.images)
+  return a.length ? a : p?.image_url ? [p.image_url] : []
+}
+// Photo review (supabase-photo-review.sql): a seller's new photos, logo and cover go live only after an admin approves them.
+//   'live'     approved photos are in the store
+//   'pending'  new photos wait for review (the store keeps the last approved ones; a new product stays hidden)
+//   'rejected' the last photos were refused; photo_note says why
+export const photoState = p => (p?.photo_status === 'pending' ? 'pending' : p?.photo_status === 'rejected' ? 'rejected' : 'live')
+export const inStore = p => p?.is_active !== false && !!p?.image_url
 // photos: array of 4 slots (File or null). Pass null to leave a product's photos untouched (e.g. hide/show toggle).
 // base: a product whose saved photos fill empty slots of a NEW product (used by "Duplicate").
 export async function saveProduct(shop, form, photos, existing, base = null) {

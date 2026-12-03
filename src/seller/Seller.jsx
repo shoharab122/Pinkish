@@ -3,7 +3,7 @@ import './seller.css'
 import { signIn, signUp, signOut, onAuthChange, resetPassword, signInWithGoogle, supabase, dealLive, getFollowerCount, productUrl } from '../api.js'
 import { LiveMap, PinPicker, usePoll } from '../lib/LiveMap.jsx'
 import { HUB, RIDER_KM, okLL, kmFromHub, havKm, kmTxt, etaMin, seenAgo, fresh, safeUrl } from '../lib/zone.js'
-import { getMyShop, createShop, resubmitShop, updateShop, removeCover, getCategoriesList, myProducts, saveProduct, deleteProduct, sellerOrders, validPhone, validNid, PHOTOS, existingImages, sellerQuestions, answerQuestion, preparePhoto, sellerReturns, respondReturn, hasContact, setStock, sellerHandovers, markPacked, confirmPickup, getSellerOps, productStats, OPS0, telHref, setShopLocation, riderLocation, sellerExtras, courierHanded, myCoupons, saveCoupon, setCouponActive, deleteCoupon } from './sellerApi.js'
+import { photoState, inStore, getMyShop, createShop, resubmitShop, updateShop, removeCover, getCategoriesList, myProducts, saveProduct, deleteProduct, sellerOrders, validPhone, validNid, PHOTOS, existingImages, sellerQuestions, answerQuestion, preparePhoto, sellerReturns, respondReturn, hasContact, setStock, sellerHandovers, markPacked, confirmPickup, getSellerOps, productStats, OPS0, telHref, setShopLocation, riderLocation, sellerExtras, courierHanded, myCoupons, saveCoupon, setCouponActive, deleteCoupon } from './sellerApi.js'
 
 const taka = n => '৳' + Number(n || 0).toLocaleString('en-BD')
 const when = d => { try { return new Date(d).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short' }) } catch { return '' } }
@@ -307,8 +307,9 @@ function ProductForm({ shop, cats, product, copy, onSaved, onCancel }) {
   }
   return (
     <form className="sl-card sl-pform" onSubmit={go}>
-      <div className="sl-head"><div><h2>{product ? 'Edit product' : copy ? 'Duplicate product' : 'Add product'}</h2><p className="sl-mut">{copy ? 'Photos and details are copied. Change what is different and save.' : 'Clear photos and a good name sell more.'}</p></div><button type="button" className="sl-btn ghost sm" onClick={onCancel}>Cancel</button></div>
+      <div className="sl-head"><div><h2>{product ? 'Edit product' : copy ? 'Duplicate product' : 'Add product'}</h2><p className="sl-mut">{copy ? 'Photos and details are copied. Change what is different and save.' : 'Clear photos and a good name sell more. New photos go live after Everymarkt checks them.'}</p></div><button type="button" className="sl-btn ghost sm" onClick={onCancel}>Cancel</button></div>
       {err && <div className="sl-err" role="alert">{err}</div>}
+      {product && photoState(product) === 'rejected' && <p className="sl-prv bad"><Ico n="alert" s={14} /><span><b>Last photos not approved:</b> {product.photo_note || 'Please upload clearer photos.'}</span></p>}
       <div className="sl-f"><span>Product photos: add {PHOTOS} (any photo, resized automatically) · {filled}/{PHOTOS} added</span>
         <div className="sl-photos">{files.map((f, i) => <PhotoSlot key={i} n={i + 1} file={f} saved={saved[i]} onPick={nf => pick(i, nf)} />)}</div></div>
       <Inp label="Product name" value={f.name} onChange={set('name')} maxLength={120} required />
@@ -361,16 +362,19 @@ const share = async (p, say) => {
   try { await navigator.clipboard.writeText(url); say('Product link copied. Share it to bring customers to your Everymarkt page.') } catch { say(url) }
 }
 const PTile = memo(function PTile({ p, sold, saved, act, restock }) {
-  const on = p.is_active !== false, deal = dealLive(p)
-  return <div className={'sl-prod' + (on ? '' : ' off')}>
+  const on = p.is_active !== false, deal = dealLive(p), ph = photoState(p), live = inStore(p), cover = existingImages(p)[0]
+  const [bl, bc] = !on ? ['Hidden', 'pending'] : live ? ['Live', 'approved'] : ph === 'rejected' ? ['Not live', 'rejected'] : ['In review', 'pending']
+  return <div className={'sl-prod' + (live ? '' : ' off')}>
     <div className="sl-pimg">
-      {p.image_url ? <img src={p.image_url} alt="" width="400" height="300" loading="lazy" decoding="async" /> : <div className="sl-ph">{p.emoji || <Ico n="bag" s={40} />}</div>}
-      <span className={'sl-badge ' + (on ? 'approved' : 'pending')}>{on ? 'Live' : 'Hidden'}</span>
+      {cover ? <img src={cover} alt="" width="400" height="300" loading="lazy" decoding="async" /> : <div className="sl-ph">{p.emoji || <Ico n="bag" s={40} />}</div>}
+      <span className={'sl-badge ' + bc}>{bl}</span>
       <button className="sl-pshare" aria-label={'Share ' + p.name} onClick={() => act.share(p)}><Ico n="share" s={16} /></button>
     </div>
     <div className="b"><div className="n">{p.name}</div>
       <div className="sl-price">{taka(p.price)}{deal && <s className="sl-old">{taka(p.old_price)}</s>}</div>
       {deal && <div className="sl-dealtag">⚡ Deal until {when(p.deal_ends_at)}</div>}
+      {ph === 'pending' && <p className="sl-prv"><Ico n="clock" s={14} /><span>{p.image_url ? 'New photos in review. Customers see the old ones until then.' : 'Photos in review. It goes live once Everymarkt approves them.'}</span></p>}
+      {ph === 'rejected' && <p className="sl-prv bad"><Ico n="alert" s={14} /><span><b>Photos not approved:</b> {p.photo_note || 'Please upload clearer photos.'} Tap Edit to upload new ones.</span></p>}
       <div className="sl-pm"><span><Ico n="cart" s={13} />{sold} sold</span>{saved > 0 && <span><Ico n="heart" s={13} />{saved} saved</span>}</div>
       <StockStep p={p} onSave={restock} />
       <div className="sl-acts">
@@ -388,15 +392,15 @@ function Products({ shop, list, put, cats, reload, sold, saves, say }) {
   const dq = useDeferredValue(q)
   useEffect(() => { setLim(24) }, [dq, pf, ps])
   const del = async p => { if (!confirm(`Delete "${p.name}"? This cannot be undone.`)) return; try { await deleteProduct(shop, p.id); put(l => l.filter(x => x.id !== p.id)); say('Product deleted') } catch (x) { setErr(msg(x)) } }
-  const toggle = async p => { try { const n = await saveProduct(shop, { ...p, price: p.price, stock: p.stock ?? 0, is_active: !(p.is_active !== false) }, null, p); put(l => l.map(x => x.id === p.id ? n : x)); say(n.is_active !== false ? 'Live in the store' : 'Hidden from the store') } catch (x) { setErr(msg(x)) } }
+  const toggle = async p => { try { const n = await saveProduct(shop, { ...p, price: p.price, stock: p.stock ?? 0, is_active: !(p.is_active !== false) }, null, p); put(l => l.map(x => x.id === p.id ? n : x)); say(n.is_active === false ? 'Hidden from the store' : inStore(n) ? 'Live in the store' : 'It goes live once Everymarkt approves the photos') } catch (x) { setErr(msg(x)) } }
   const fns = useRef(null); fns.current = { del, toggle, say }
   const act = useMemo(() => ({ edit: p => setEdit({ p }), copy: p => setEdit({ copy: p }), del: p => fns.current.del(p), toggle: p => fns.current.toggle(p), share: p => share(p, fns.current.say) }), [])
   const restock = useCallback(async (p, n) => { try { const r = await setStock(shop, p.id, n); put(l => l.map(x => x.id === p.id ? r : x)); say(`Stock saved: ${n}`) } catch (x) { setErr(msg(x)) } }, [shop, put, say])
-  const saved = n => { put(l => (l.some(x => x.id === n.id) ? l.map(x => (x.id === n.id ? n : x)) : [n, ...l])); setEdit(null); setErr(''); say(n.is_active !== false ? 'Saved. It is live in the store now.' : 'Saved. It is hidden from the store.'); reload() }
-  const cnt = useMemo(() => { const c = { all: 0, live: 0, hidden: 0, low: 0, deal: 0 }; (list || []).forEach(p => { c.all++; p.is_active !== false ? c.live++ : c.hidden++; if ((p.stock ?? 0) <= 5) c.low++; if (dealLive(p)) c.deal++ }); return c }, [list])
+  const saved = n => { put(l => (l.some(x => x.id === n.id) ? l.map(x => (x.id === n.id ? n : x)) : [n, ...l])); setEdit(null); setErr(''); say(photoState(n) === 'pending' ? (n.image_url ? 'Saved. Your new photos go live after Everymarkt checks them.' : 'Saved. It goes live after Everymarkt checks the photos.') : n.is_active !== false ? 'Saved. It is live in the store now.' : 'Saved. It is hidden from the store.'); reload() }
+  const cnt = useMemo(() => { const c = { all: 0, live: 0, hidden: 0, low: 0, deal: 0, review: 0 }; (list || []).forEach(p => { c.all++; if (inStore(p)) c.live++; if (p.is_active === false) c.hidden++; if (photoState(p) === 'pending') c.review++; if ((p.stock ?? 0) <= 5) c.low++; if (dealLive(p)) c.deal++ }); return c }, [list])
   const shown = useMemo(() => {
     const k = dq.trim().toLowerCase()
-    const r = (list || []).filter(p => (pf === 'all' || (pf === 'live' ? p.is_active !== false : pf === 'hidden' ? p.is_active === false : pf === 'low' ? (p.stock ?? 0) <= 5 : dealLive(p))) && (!k || `${p.name} ${p.brand || ''} ${p.tag || ''}`.toLowerCase().includes(k)))
+    const r = (list || []).filter(p => (pf === 'all' || (pf === 'live' ? inStore(p) : pf === 'hidden' ? p.is_active === false : pf === 'low' ? (p.stock ?? 0) <= 5 : dealLive(p))) && (!k || `${p.name} ${p.brand || ''} ${p.tag || ''}`.toLowerCase().includes(k)))
     return [...r].sort(ps === 'sold' ? (a, b) => (sold[b.name] || 0) - (sold[a.name] || 0) : PS[ps][1])
   }, [list, dq, pf, ps, sold])
   if (edit) return <ProductForm shop={shop} cats={cats} product={edit.p || null} copy={edit.copy || null} onCancel={() => setEdit(null)} onSaved={saved} />
@@ -404,7 +408,7 @@ function Products({ shop, list, put, cats, reload, sold, saves, say }) {
     <>
       <div className="sl-stats">
         <div className="sl-stat"><span className="ic" aria-hidden="true"><Ico n="box" s={22} /></span><div><b>{list?.length ?? '–'}</b><span className="sl-mut">Products</span></div></div>
-        <div className="sl-stat ok"><span className="ic" aria-hidden="true"><Ico n="check" s={22} /></span><div><b>{list ? cnt.live : '–'}</b><span className="sl-mut">Live</span></div></div>
+        <div className="sl-stat ok"><span className="ic" aria-hidden="true"><Ico n="check" s={22} /></span><div><b>{list ? cnt.live : '–'}</b><span className="sl-mut">Live{cnt.review ? ` · ${cnt.review} in review` : ''}</span></div></div>
         <div className="sl-stat warn" role="button" tabIndex={0} onClick={() => setPf('low')} onKeyDown={e => e.key === 'Enter' && setPf('low')}><span className="ic" aria-hidden="true"><Ico n="alert" s={22} /></span><div><b>{list ? cnt.low : '–'}</b><span className="sl-mut">Low stock</span></div></div>
       </div>
       {err && <div className="sl-err" role="alert">{err}</div>}
@@ -668,7 +672,7 @@ function Overview({ shop, go, orders, ho, hoOn, ops, prods, qs, retN, followers,
       onTime: timed.length ? onTime / timed.length : null, paid: done.reduce((t, o) => t + earn(o, ops), 0), coming: prog.reduce((t, o) => t + earn(o, ops), 0),
     }
   }, [orders, ho, ops])
-  const lp = prods || [], liveP = lp.filter(p => p.is_active !== false), outP = liveP.filter(p => (p.stock ?? 0) === 0), lowP = liveP.filter(p => (p.stock ?? 0) > 0 && (p.stock ?? 0) <= 5)
+  const lp = prods || [], liveP = lp.filter(inStore), outP = liveP.filter(p => (p.stock ?? 0) === 0), lowP = liveP.filter(p => (p.stock ?? 0) > 0 && (p.stock ?? 0) <= 5)
   const qOpen = (qs || []).filter(q => !q.answer).length, qRate = qs?.length ? (qs.length - qOpen) / qs.length : 1
   const H = [
     [!!shop.logo_url, 10, 'Add your shop logo', 'shop'], [!!shop.cover_url || okLL(shop.lat, shop.lng), 5, okLL(shop.lat, shop.lng) ? 'Add a cover picture' : 'Pin your pickup location on the map', 'shop'], [(shop.description || '').trim().length >= 30, 5, 'Write a short "About" for your shop', 'shop'],
@@ -683,6 +687,7 @@ function Overview({ shop, go, orders, ho, hoOn, ops, prods, qs, retN, followers,
     [retN, 'ret', `return${retN === 1 ? '' : 's'} need your response`, 'Agree or dispute', 'returns'],
     [qOpen, 'chat', `question${qOpen === 1 ? '' : 's'} to answer`, 'Quick answers sell more', 'questions'],
     [lowP.length + outP.length, 'alert', 'products low or sold out', 'Restock with − / +', 'products'],
+    [lp.filter(p => photoState(p) === 'rejected').length, 'alert', 'product photos not approved', 'Upload new photos', 'products', true],
   ].filter(x => x[0] > 0)
   if (orders === null) return <div className="sl-skel tall" />
   return (
@@ -805,36 +810,39 @@ function ShopSettings({ shop, onSaved }) {
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
     setErr(''); setOk(''); setLbusy(true)
-    try { onSaved(await updateShop(shop, profile, file)); setOk('Logo updated. It now shows on your products in the store.') } catch (x) { setErr(msg(x)) }
+    try { const r = await updateShop(shop, profile, file); onSaved(r); setOk(r.pending_logo_url ? 'Logo sent for review. It shows in the store once Everymarkt approves it.' : 'Logo updated.') } catch (x) { setErr(msg(x)) }
     setLbusy(false)
   }
   const pickCover = async e => {
     const file = e.target.files?.[0]; e.target.value = ''
     if (!file) return
     setErr(''); setOk(''); setCbusy(true)
-    try { onSaved(await updateShop(shop, profile, null, file)); setOk('Cover picture updated. It now shows at the top of your shop page.') } catch (x) { setErr(/cover_url/i.test(String(x?.message)) ? 'Cover pictures are not enabled yet. Run the cover_url SQL update first.' : msg(x)) }
+    try { const r = await updateShop(shop, profile, null, file); onSaved(r); setOk(r.pending_cover_url ? 'Cover picture sent for review. It shows on your shop page once Everymarkt approves it.' : 'Cover picture updated.') } catch (x) { setErr(/cover_url/i.test(String(x?.message)) ? 'Cover pictures are not enabled yet. Run the cover_url SQL update first.' : msg(x)) }
     setCbusy(false)
   }
+  const ph = photoState(shop), pLogo = shop.pending_logo_url, pCover = shop.pending_cover_url
   const dropCover = async () => { setErr(''); setOk(''); setCbusy(true); try { onSaved(await removeCover(shop)); setOk('Cover picture removed.') } catch (x) { setErr(msg(x)) } setCbusy(false) }
   return (
     <div className="sl-shopset">
       {err && <div className="sl-err" role="alert">{err}</div>}{ok && <div className="sl-ok" role="status">{ok}</div>}
+      {ph === 'pending' && (pLogo || pCover) && <p className="sl-prv"><Ico n="clock" s={14} /><span>Your new {pLogo && pCover ? 'logo and cover picture are' : pLogo ? 'logo is' : 'cover picture is'} waiting for Everymarkt's review. Customers see the current one until then.</span></p>}
+      {ph === 'rejected' && <p className="sl-prv bad"><Ico n="alert" s={14} /><span><b>Your last logo / cover was not approved:</b> {shop.photo_note || 'Please upload another picture.'}</span></p>}
       <div className="sl-card sl-cover">
         <h2>Shop cover picture</h2>
-        <div className={'sl-cover-pv' + (shop.cover_url ? ' has' : '')}>{shop.cover_url ? <img src={shop.cover_url} alt="Shop cover" decoding="async" /> : <span>No cover picture yet</span>}</div>
+        <div className={'sl-cover-pv' + (pCover || shop.cover_url ? ' has' : '')}>{pCover || shop.cover_url ? <img src={pCover || shop.cover_url} alt="Shop cover" decoding="async" /> : <span>No cover picture yet</span>}{pCover && <em className="sl-ph-tag">In review</em>}</div>
         <div className="sl-cover-a">
-          <label className={'sl-btn sm sl-up' + (cbusy ? ' dis' : '')}>{cbusy ? 'Uploading…' : shop.cover_url ? 'Change cover' : 'Add cover picture'}<input type="file" accept="image/*" onChange={pickCover} disabled={cbusy} /></label>
-          {shop.cover_url && <button type="button" className="sl-btn ghost sm" onClick={dropCover} disabled={cbusy}>Remove</button>}
+          <label className={'sl-btn sm sl-up' + (cbusy ? ' dis' : '')}>{cbusy ? 'Uploading…' : pCover || shop.cover_url ? 'Change cover' : 'Add cover picture'}<input type="file" accept="image/*" onChange={pickCover} disabled={cbusy} /></label>
+          {(shop.cover_url || pCover) && <button type="button" className="sl-btn ghost sm" onClick={dropCover} disabled={cbusy}>Remove</button>}
         </div>
         <small className="sl-mut">Wide picture works best (3:1). Do not put phone numbers or social media handles in pictures.</small>
       </div>
       <div className="sl-card sl-brand">
-        <span className="sl-av lg">{shop.logo_url ? <img src={shop.logo_url} alt="" /> : initial(shop.name)}</span>
+        <span className="sl-av lg">{pLogo || shop.logo_url ? <img src={pLogo || shop.logo_url} alt="" /> : initial(shop.name)}</span>
         <div className="sl-brand-t">
           <h2>{shop.name}</h2>
-          <p className="sl-mut">Your logo and name appear on every product you sell.</p>
+          <p className="sl-mut">{pLogo ? 'Your new logo is in review. Customers see it once Everymarkt approves it.' : 'Your logo and name appear on every product you sell.'}</p>
           <label className={'sl-btn sm sl-up' + (lbusy ? ' dis' : '')}>{lbusy ? 'Uploading…' : shop.logo_url ? 'Change logo' : 'Upload logo'}<input type="file" accept="image/*" onChange={pickLogo} disabled={lbusy} /></label>
-          <small className="sl-mut">Square image works best. Any picture works, we resize it for you.</small>
+          <small className="sl-mut">Square image works best. Any picture works, we resize it for you. Everymarkt checks every new picture before customers see it.</small>
         </div>
       </div>
       <ShopCoupons shop={shop} />
@@ -869,7 +877,9 @@ function Welcome({ shop, user }) {
 function useSellerData(shop, say) {
   const [orders, setOrders] = useState(() => MEM.orders ?? null), [ho, setHo] = useState(() => MEM.ho), [ops, setOps] = useState(() => MEM.ops || OPS0)
   const [prods, setProds] = useState(() => PCACHE[shop.id] || null), [cats, setCats] = useState(() => CCACHE.v || []), [qs, setQs] = useState(() => MEM.qs ?? null), [saves, setSaves] = useState({}), [followers, setFollowers] = useState(null), [err, setErr] = useState('')
-  const seen = useRef(null), inflight = useRef(null), sig = useRef({})
+  const seen = useRef(null), inflight = useRef(null), sig = useRef({}), inReview = useRef(false)
+  // while photos wait for Everymarkt, the product list refreshes with the orders so the decision shows up by itself
+  inReview.current = (prods || []).some(p => photoState(p) === 'pending')
   // true when the value is the same as last time (then the screen is not redrawn)
   const same = (k, v) => { let g; try { g = JSON.stringify(v) } catch { return false } if (sig.current[k] === g) return true; sig.current[k] = g; return false }
   // calls made while a refresh is still on its way share it (timers, tab switches and buttons can overlap)
@@ -902,8 +912,8 @@ function useSellerData(shop, say) {
     getSellerOps().then(o => { MEM.ops = o; setOps(o) })
     getFollowerCount(shop.id).then(setFollowers)
     const live = () => !document.hidden && navigator.onLine !== false
-    const t = setInterval(() => { if (live()) load() }, 45000)
-    const vis = () => { if (live()) load() }
+    const t = setInterval(() => { if (live()) { load(); if (inReview.current) loadProds() } }, 45000)
+    const vis = () => { if (live()) { load(); if (inReview.current) loadProds() } }
     document.addEventListener('visibilitychange', vis); addEventListener('online', vis)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); removeEventListener('online', vis) }
   }, [load, loadProds, shop.id])
@@ -933,6 +943,12 @@ function Dashboard({ shop, user, setShop, logout }) {
     const run = () => { if (!document.hidden && navigator.onLine !== false) sellerReturns().then(r => { MEM.returns = r; setRetN(r.filter(needsYou).length) }).catch(() => {}) }
     run(); const t = setInterval(run, 60000); return () => clearInterval(t)
   }, [])
+  // new logo / cover in review: check now and then, so the approved picture appears without a reload
+  useEffect(() => {
+    if (shop.photo_status !== 'pending') return
+    const t = setInterval(() => { if (!document.hidden && navigator.onLine !== false) getMyShop(shop.owner_id).then(r => { if (r && r.photo_status !== 'pending') setShop(r) }).catch(() => {}) }, 60000)
+    return () => clearInterval(t)
+  }, [shop.photo_status, shop.owner_id, setShop])
   const go = useCallback(t => { setTab(t); try { sessionStorage.setItem('sl_tab', t) } catch { /* storage unavailable */ } scr.current?.scrollTo?.(0, 0) }, [])
   const NAV = [['overview', 'Home', 'overview'], ['orders', 'Orders', 'receipt', D.toPack], ['products', 'Products', 'box'], ['returns', 'Returns', 'ret', retN], ['questions', 'Q&A', 'chat', D.qOpen], ['shop', 'Shop', 'store']]
   const TITLE = { overview: 'Overview', products: 'Products', orders: 'Orders', returns: 'Returns', questions: 'Questions', shop: 'Shop settings' }
