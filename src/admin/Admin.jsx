@@ -19,7 +19,7 @@ const HO = { new: ['Seller packing', 's0'], packed: ['Ready for pickup', 's1'], 
 const OPS0 = { mode: 'pickup', hub_address: '', hours: 'Sat–Thu, 10am–6pm', pack_hours: 24, commission: 10, notice: '' }
 const hoOpen = (o, hs) => (o.status || 0) < 2 && o.status !== 4 && (hs || []).some(h => h.status === 'new' || h.status === 'packed')
 const readRiders = () => { try { const a = JSON.parse(localStorage.getItem('adm-riders') || '[]'); return Array.isArray(a) ? a.slice(0, 12) : [] } catch { return [] } }
-const NAV = [['dash', 'Overview'], ['orders', 'Orders'], ['returns', 'Returns'], ['wish', 'Wishlist'], ['products', 'Products'], ['shops', 'Merchants'], ['riders', 'Riders'], ['cats', 'Categories'], ['promo', 'Promotions'], ['notify', 'Notify'], ['hero', 'Hero']]
+const NAV = [['dash', 'Overview'], ['orders', 'Orders'], ['returns', 'Returns'], ['wish', 'Wishlist'], ['products', 'Products'], ['shops', 'Merchants'], ['photos', 'Photos'], ['riders', 'Riders'], ['cats', 'Categories'], ['promo', 'Promotions'], ['notify', 'Notify'], ['hero', 'Hero']]
 
 const ICN = {
   dash: <><rect x="3" y="3" width="7.5" height="9" rx="2.2" /><rect x="13.5" y="3" width="7.5" height="5.5" rx="2.2" /><rect x="13.5" y="12" width="7.5" height="9" rx="2.2" /><rect x="3" y="15.5" width="7.5" height="5.5" rx="2.2" /></>,
@@ -54,6 +54,7 @@ const ICN = {
   close: <path d="M6 6l12 12M18 6L6 18" />, chev: <path d="M9 6l6 6-6 6" />,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.2v.1" /></>,
   pin: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
+  photos: <><rect x="3" y="6" width="15" height="14" rx="3" /><path d="M7 3h11a3 3 0 0 1 3 3v11" /><circle cx="8.5" cy="11" r="1.6" /><path d="M18 17l-4.2-4.2L6 20" /></>,
   shops: <><path d="M4 9.5L5.6 4h12.8L20 9.5" /><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path d="M5.5 12.5V20h13v-7.5" /><path d="M10 20v-4.5h4V20" /></>,
   shield: <><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6z" /><path d="M8.7 12.2l2.2 2.2 4.4-4.6" /></>,
   doc: <><path d="M7 3h7l4 4v14H7z" /><path d="M14 3v4h4M10 12h5M10 16h5" /></>,
@@ -273,8 +274,11 @@ function Shell({ user }) {
   useEffect(() => { try { localStorage.setItem('adm-notes', JSON.stringify(notes)) } catch { /* storage unavailable */ } }, [notes])
   const go = useCallback(t => { setTab(t); history.replaceState(null, '', '#' + t); document.querySelector('.scr')?.scrollTo?.(0, 0) }, [])
   const load = useCallback(async () => {
-    const [o, p, c, w, sp, rr, hv, so, rd, dv, ro, chq] = await Promise.all([sb.from('orders').select('*').in('payment_status', ['unpaid', 'verifying', 'paid']).order('created_at', { ascending: false }).limit(500), sb.from('products').select('*').order('created_at', { ascending: false }), sb.from('categories').select('*').order('created_at'), sb.from('wishlists').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('shops').select('*').order('created_at', { ascending: false }), sb.from('return_requests').select('*').order('created_at', { ascending: false }).limit(500), sb.from('seller_handovers').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('site_settings').select('value').eq('key', 'seller_ops').maybeSingle(), sb.from('riders').select('*').order('created_at', { ascending: false }), sb.from('deliveries').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('site_settings').select('value').eq('key', 'rider_ops').maybeSingle(), sb.from('courier_handoffs').select('*').order('booked_at', { ascending: false }).limit(1000)])
+    let [o, p, c, w, sp, rr, hv, so, rd, dv, ro, chq, pq] = await Promise.all([sb.from('orders').select('*').in('payment_status', ['unpaid', 'verifying', 'paid']).order('created_at', { ascending: false }).limit(500), sb.from('products').select('*').order('created_at', { ascending: false }), sb.from('categories').select('*').order('created_at'), sb.from('wishlists').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('shops').select('*').order('created_at', { ascending: false }), sb.from('return_requests').select('*').order('created_at', { ascending: false }).limit(500), sb.from('seller_handovers').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('site_settings').select('value').eq('key', 'seller_ops').maybeSingle(), sb.from('riders').select('*').order('created_at', { ascending: false }), sb.from('deliveries').select('*').order('created_at', { ascending: false }).limit(1000), sb.from('site_settings').select('value').eq('key', 'rider_ops').maybeSingle(), sb.from('courier_handoffs').select('*').order('booked_at', { ascending: false }).limit(1000), sb.rpc('admin_photo_queue').then(r => r, () => ({ data: null }))])
     const er = o.error || p.error || c.error; if (er) say(er.message)
+    // photos waiting for review are always listed, even when the plain product / shop read cannot see them
+    const addQ = (r, extra) => { const q = Array.isArray(extra) ? extra : []; if (!q.length) return r; const m = new Map(q.map(x => [String(x.id), x])), base = (r.data || []).map(x => m.has(String(x.id)) ? { ...x, ...m.get(String(x.id)) } : x), seen = new Set(base.map(x => String(x.id))); return { ...r, data: [...base, ...q.filter(x => !seen.has(String(x.id)))] } }
+    p = addQ(p, pq?.data?.products); sp = addQ(sp, pq?.data?.shops)
     const C = cache.current, L = (k, r) => stab(C, k, r || [])
     const next = { orders: L('o', o.data), products: L('p', p.data), cats: L('c', c.data), wish: L('w', w.data), wishErr: !!w.error, shops: L('s', sp.data), shopsErr: !!sp.error, returns: L('r', rr.data), retErr: !!rr.error, ho: L('h', hv.data), hoErr: !!hv.error, ops: { ...OPS0, ...(so.data?.value || {}) }, riders: L('rd', rd.data), ridersErr: !!rd.error, dl: L('dl', dv.data), rops: { ...RO0, ...(ro.data?.value || {}) }, ch: L('ch', chq.data), chErr: !!chq.error }
     // every live event reloads: keep each unchanged list / setting as the same object, and skip the redraw when nothing changed
@@ -321,11 +325,11 @@ function Shell({ user }) {
   const p = useMemo(() => ({ d, reload: load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow }), [d, load, say, go, focus, clearFocus, openOrder, openReturn, openPickups, setRow])
   return <div className="adm"><div className="shell"><nav className="sb" aria-label="Admin sections"><div className="brand"><span className="bm"><img src="/logo-mark.webp?v=4" width="26" height="26" alt="" decoding="async" /></span><span className="bp">Every</span><span className="bi">markt</span></div>
     <div className="me"><span className="mav" aria-hidden="true">{ini(nm)}</span><b>{nm}</b><small>Store admin</small></div>
-    <div className="nv">{NAV.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><span className="ic" aria-hidden="true"><Ic n={k === 'notify' ? 'bell' : k} /></span><span className="lb">{l}</span>{k === 'orders' && pend > 0 && <em>{pend}</em>}{k === 'shops' && pshop + pphoto > 0 && <em>{pshop + pphoto}</em>}{k === 'returns' && pret > 0 && <em>{pret}</em>}{k === 'riders' && pridr + fdl > 0 && <em>{pridr + fdl}</em>}</button>)}</div>
+    <div className="nv">{NAV.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}><span className="ic" aria-hidden="true"><Ic n={k === 'notify' ? 'bell' : k} /></span><span className="lb">{l}</span>{k === 'orders' && pend > 0 && <em>{pend}</em>}{k === 'shops' && pshop > 0 && <em>{pshop}</em>}{k === 'photos' && pphoto > 0 && <em>{pphoto}</em>}{k === 'returns' && pret > 0 && <em>{pret}</em>}{k === 'riders' && pridr + fdl > 0 && <em>{pridr + fdl}</em>}</button>)}</div>
     <div className="sp" /><button className="lo" onClick={() => adminOut()}><i aria-hidden="true"><Ic n="out" s={15} /></i>Log out</button></nav>
     <main className="mn"><header className="top"><h1>{title}</h1><div className="ta"><button className={'ib2 bell' + (todo ? ' has' : '')} aria-label={todo ? todo + ' items need attention' : 'Notifications'} aria-haspopup="dialog" onClick={() => setNOpen(true)}><Ic n="bell" s={21} />{todo > 0 ? <i>{todo > 99 ? '99+' : todo}</i> : unread > 0 && <i className="dot" />}</button><button className={'ib2' + (rf ? ' spinning' : '')} aria-label="Refresh" onClick={refresh}><Ic n="refresh" s={20} /></button><button className="ib2 mo" aria-label="Sign out" onClick={() => adminOut()}><Ic n="out" s={20} /></button></div></header>
       <div className="scr">
-      {ld ? <div className="ctr"><i className="spin" /></div> : tab === 'dash' ? <V.Dash {...p} /> : tab === 'orders' ? <V.Orders {...p} pre={opre} clearPre={clearPre} /> : tab === 'returns' ? <V.Returns {...p} focus={rfocus} clearFocus={clearRfocus} /> : tab === 'wish' ? <V.Wish {...p} /> : tab === 'products' ? <V.Products {...p} /> : tab === 'cats' ? <V.Cats {...p} /> : tab === 'notify' ? <V.Notify {...p} /> : tab === 'promo' ? <V.Promos {...p} /> : tab === 'shops' ? <V.Shops {...p} /> : tab === 'riders' ? <V.Riders {...p} /> : tab === 'hero' ? <V.Hero say={say} d={d} /> : <V.Dash {...p} />}</div></main></div>
+      {ld ? <div className="ctr"><i className="spin" /></div> : tab === 'dash' ? <V.Dash {...p} /> : tab === 'orders' ? <V.Orders {...p} pre={opre} clearPre={clearPre} /> : tab === 'returns' ? <V.Returns {...p} focus={rfocus} clearFocus={clearRfocus} /> : tab === 'wish' ? <V.Wish {...p} /> : tab === 'products' ? <V.Products {...p} /> : tab === 'cats' ? <V.Cats {...p} /> : tab === 'notify' ? <V.Notify {...p} /> : tab === 'promo' ? <V.Promos {...p} /> : tab === 'shops' ? <V.Shops {...p} /> : tab === 'photos' ? <V.Photos {...p} /> : tab === 'riders' ? <V.Riders {...p} /> : tab === 'hero' ? <V.Hero say={say} d={d} /> : <V.Dash {...p} />}</div></main></div>
     {nOpen && <Notifs orders={d.orders} shops={d.shops || []} rets={d.returns || []} ho={d.ho || []} onReturn={openReturn} onShop={() => { setNOpen(false); go('shops') }} notes={notes} onClose={() => setNOpen(false)} onOrder={openOrder} onWish={() => { setNOpen(false); go('wish') }} onRead={readAll} onClear={() => setNotes([])} />}
     <Toast api={toastR} /></div>
 }
@@ -398,7 +402,7 @@ function Dash({ d, go, openPickups }) {
     <div className="promo"><div><small>Needs attention</small><h2><em><Count to={pend} /></em> order{pend === 1 ? '' : 's'} waiting</h2><p>{pend ? 'Start processing to keep customers happy.' : 'You are all caught up. Nice work!'}</p><button className="bt sm" onClick={() => go('orders')}>{pend ? 'Review now' : 'View orders'}</button></div>
       <div className="ring" aria-hidden="true"><svg viewBox="0 0 130 100" fill="none" strokeLinecap="round"><path d="M10 96A55 55 0 0 1 65 41" stroke="#ffcfb3" strokeWidth="9" /><path d="M24 96A41 41 0 0 1 65 55" stroke="#d9480f" strokeWidth="9" /><path d="M38 96A27 27 0 0 1 65 69" stroke="#f05722" strokeWidth="9" /><path d="M65 41A55 55 0 0 1 120 96" stroke="#f7ceb6" strokeWidth="9" /></svg><b><Count to={pend} /></b></div></div>
     {pshops.length > 0 && <button className="mq" onClick={() => go('shops')}><span className="mq-i"><Ic n="shops" s={22} /></span><span className="g1"><b>{pshops.length} merchant{pshops.length === 1 ? '' : 's'} waiting for verification</b><small>{pshops.slice(0, 2).map(s => s.name).join(', ')}{pshops.length > 2 ? ' +' + (pshops.length - 2) : ''}</small></span><Ic n="chev" s={18} /></button>}
-    {photoN > 0 && <button className="mq" onClick={() => go('shops')}><span className="mq-i"><Ic n="products" s={22} /></span><span className="g1"><b>{photoN} seller photo{photoN === 1 ? '' : 's'} to review</b><small>New photos stay out of the store until you approve them</small></span><Ic n="chev" s={18} /></button>}
+    {photoN > 0 && <button className="mq" onClick={() => go('photos')}><span className="mq-i"><Ic n="photos" s={22} /></span><span className="g1"><b>{photoN} seller photo{photoN === 1 ? '' : 's'} to review</b><small>New photos stay out of the store until you approve them</small></span><Ic n="chev" s={18} /></button>}
     {prets.length > 0 && <button className="mq rq2" onClick={() => go('returns')}><span className="mq-i"><Ic n="returns" s={22} /></span><span className="g1"><b>{prets.length} return request{prets.length === 1 ? '' : 's'} to review</b><small>{prets.slice(0, 2).map(r => '#' + r.order_no + ' · ' + r.reason).join(', ')}{prets.length > 2 ? ' +' + (prets.length - 2) : ''}</small></span><Ic n="chev" s={18} /></button>}
     {pick.n > 0 && <button className="mq pk" onClick={openPickups}><span className="mq-i"><Ic n="truck" s={22} /></span><span className="g1"><b>{pick.ready} parcel{pick.ready === 1 ? '' : 's'} ready to collect from sellers</b><small>{pick.packing} still packing · {pick.n} order{pick.n === 1 ? '' : 's'} waiting for seller pickup</small></span><Ic n="chev" s={18} /></button>}
     <Activity orders={orders} />
@@ -833,56 +837,118 @@ const SHOP_PL = { pending: 's1', approved: 's3', rejected: '', suspended: 'bad' 
 const REASONS = ['ID photo is blurry', 'Name does not match ID', 'Invalid phone number', 'Address is incomplete']
 
 // ---------------- Photo review: a seller's new product photos, logo and cover go live only after this ----------------
-// The database holds them as pending (supabase-photo-review.sql) and only these admin functions can publish them.
+// The database holds them as pending (supabase-photo-review.sql). The admin_review_* functions publish them; if those
+// are missing the page saves the decision directly (admins may edit every product and shop).
 const okImg = u => (/^https:\/\//i.test(String(u || '')) ? String(u) : '')
-const pendImgs = p => (Array.isArray(p?.pending_images) ? p.pending_images.filter(Boolean) : [])
-const liveImgs = p => (Array.isArray(p?.images) && p.images.filter(Boolean).length ? p.images.filter(Boolean) : p?.image_url ? [p.image_url] : [])
+const arr = v => { if (Array.isArray(v)) return v.filter(Boolean); if (typeof v === 'string' && v.trim().startsWith('[')) { try { const a = JSON.parse(v); return Array.isArray(a) ? a.filter(Boolean) : [] } catch { return [] } } return [] }
+const pendImgs = p => arr(p?.pending_images)
+const liveImgs = p => (arr(p?.images).length ? arr(p.images) : p?.image_url ? [p.image_url] : [])
+// every pending product or shop picture is listed, even when its new photos sit in images instead of pending_images
 const photoQueue = (products = [], shops = []) => ({
-  prods: products.filter(p => p.shop_id && p.photo_status === 'pending' && pendImgs(p).length),
-  shops: shops.filter(s => s.photo_status === 'pending' && (s.pending_logo_url || s.pending_cover_url)),
+  prods: products.filter(p => p.photo_status === 'pending'),
+  shops: shops.filter(s => s.photo_status === 'pending'),
 })
 const photoCount = (products, shops) => { const q = photoQueue(products, shops); return q.prods.length + q.shops.length }
 const PREJ = ['Phone number, link or contact details in the photo', 'Blurry, dark or too small', 'Photo does not show this product', 'Not allowed on Everymarkt']
-const photoErr = m => NOFN.test(String(m)) && !/column/i.test(String(m)) ? 'Photo review is not set up yet. Run supabase-photo-review.sql in the Supabase SQL editor.' : shopErr(m)
-const Shots = ({ list, tag }) => <div className="prv-g">{list.map(([l, u], i) => { const src = okImg(u); return src ? <a key={i} className="prv-i" href={src} target="_blank" rel="noopener noreferrer" title="Open full size"><img src={src} alt={l} loading="lazy" decoding="async" referrerPolicy="no-referrer" /><em>{l}</em></a> : <span key={i} className="prv-i bad"><em>{l}: not a valid link</em></span> })}{tag && <small className="prv-tag">{tag}</small>}</div>
-function PhotoReview({ products = [], shops = [], reload, say }) {
-  const [rej, setRej] = useState(null), [busy, setBusy] = useState(''), [done, setDone] = useState(() => new Set()), [lim, setLim] = useState(6)
+const PCHECK = ['No phone numbers or links', 'Shows the real product', 'Clear and bright', 'No other shop’s watermark']
+const PF = [['all', 'All'], ['new', 'New products'], ['upd', 'Photo updates'], ['shop', 'Shop pictures']]
+const photoErr = m => shopErr(m)
+async function decidePhotos(it, ok, note) {
+  const r = it.kind === 'shop'
+    ? await sb.rpc('admin_review_shop_photos', { p_shop: it.id, p_ok: ok, p_note: ok ? null : note })
+    : await sb.rpc('admin_review_product_photos', { p_product: String(it.id), p_ok: ok, p_note: ok ? null : note })
+  if (!r.error || !NOFN.test(String(r.error.message)) || /column/i.test(String(r.error.message))) return r
+  // review functions not installed: save the decision straight on the row
+  if (it.kind === 'shop') {
+    const s = it.row, patch = ok ? { logo_url: s.pending_logo_url || s.logo_url, cover_url: s.pending_cover_url || s.cover_url, pending_logo_url: null, pending_cover_url: null, photo_status: 'live', photo_note: null } : { pending_logo_url: null, pending_cover_url: null, photo_status: 'rejected', photo_note: note }
+    return sb.from('shops').update(patch).eq('id', it.id)
+  }
+  const imgs = it.next.map(x => x[1])
+  const patch = ok ? { images: imgs, image_url: imgs[0] || it.row.image_url || null, pending_images: null, photo_status: 'live', photo_note: null } : { photo_status: 'rejected', photo_note: note, pending_images: null }
+  return sb.from('products').update(patch).eq('id', it.id)
+}
+function Lightbox({ list, at, onClose }) {
+  const [i, setI] = useState(at), n = list.length, host = useMemo(() => document.querySelector('.adm') || document.body, [])
+  useEffect(() => { const h = e => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowRight') setI(x => (x + 1) % n); if (e.key === 'ArrowLeft') setI(x => (x - 1 + n) % n) }; addEventListener('keydown', h); return () => removeEventListener('keydown', h) }, [n, onClose])
+  const [l, u] = list[i] || []
+  return createPortal(<div className="plb" role="dialog" aria-modal="true" aria-label="Photo viewer" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <button className="plb-x" aria-label="Close" onClick={onClose}><Ic n="close" s={20} /></button>
+    {n > 1 && <button className="plb-n l" aria-label="Previous photo" onClick={() => setI(x => (x - 1 + n) % n)}><Ic n="chev" s={22} /></button>}
+    <figure><img src={okImg(u)} alt={l} /><figcaption>{l} · {i + 1} of {n}<a href={okImg(u)} target="_blank" rel="noopener noreferrer">Open original</a></figcaption></figure>
+    {n > 1 && <button className="plb-n" aria-label="Next photo" onClick={() => setI(x => (x + 1) % n)}><Ic n="chev" s={22} /></button>}
+  </div>, host)
+}
+const PhotoCard = memo(function PhotoCard({ it, busy, onDecide }) {
+  const [sel, setSel] = useState(0), [cmp, setCmp] = useState(false), [rej, setRej] = useState(null), [lb, setLb] = useState(null)
+  const show = cmp ? it.now : it.next, main = show[Math.min(sel, show.length - 1)] || []
+  const b = busy === it.k
+  const send = ok => { if (!ok && !String(rej || '').trim()) return; onDecide(it, ok, String(rej || '').trim()) }
+  return <article className={'phc' + (b ? ' busy' : '')}>
+    <div className="phc-m">
+      {okImg(main[1]) ? <button className="phc-big" onClick={() => setLb(Math.min(sel, show.length - 1))} aria-label="View larger"><img src={okImg(main[1])} alt={main[0] || ''} decoding="async" referrerPolicy="no-referrer" /><span className="phc-zoom"><Ic n="search" s={15} />Tap to zoom</span></button>
+        : <div className="phc-big none"><Ic n="hero" s={34} /><small>No picture to show</small></div>}
+      <span className={'phc-tag ' + it.cls}>{it.tag}</span>
+      {it.now.length > 0 && it.kind !== 'new' && <div className="phc-tg" role="group" aria-label="Which photos"><button className={!cmp ? 'on' : ''} onClick={() => { setCmp(false); setSel(0) }}>New</button><button className={cmp ? 'on' : ''} onClick={() => { setCmp(true); setSel(0) }}>Live now</button></div>}
+    </div>
+    {show.length > 1 && <div className="phc-th">{show.map(([l, u], i) => <button key={i} className={i === sel ? 'on' : ''} onClick={() => setSel(i)} aria-label={l}>{okImg(u) ? <img src={okImg(u)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <i>!</i>}<em>{l}</em></button>)}</div>}
+    <div className="phc-b">
+      <div className="phc-t"><span className="phc-av">{it.logo ? <img src={it.logo} alt="" /> : ini(it.shop)}</span><span className="g1"><b>{it.title}</b><small>{it.sub}</small></span><small className="phc-at"><Ic n="clock" s={13} />{it.at ? ago(it.at) : 'Recently'}</small></div>
+      <ul className="phc-ck">{PCHECK.map(c => <li key={c}><Ic n="check" s={13} />{c}</li>)}</ul>
+      {rej != null ? <div className="phc-rj"><b>Why not? The seller sees this.</b>
+        <div className="rq">{PREJ.map(r => <button key={r} type="button" className={rej === r + '.' ? 'on' : ''} onClick={() => setRej(r + '.')}>{r}</button>)}</div>
+        <textarea className="in" rows="2" maxLength={300} placeholder="Or write your own reason" value={rej} onChange={e => setRej(e.target.value)} />
+        <div className="acts"><button className="bt d" disabled={b || !rej.trim()} onClick={() => send(false)}>{b ? 'Saving…' : 'Send: not approved'}</button><button className="bt g" disabled={b} onClick={() => setRej(null)}>Back</button></div></div>
+        : <div className="phc-a"><button className="bt ok" disabled={b} onClick={() => send(true)}><Ic n="check" s={18} />{b ? 'Saving…' : it.kind === 'new' ? 'Approve & publish' : 'Approve'}</button><button className="bt g" disabled={b} onClick={() => setRej('')}><Ic n="ban" s={17} />Reject</button></div>}
+    </div>
+    {lb != null && <Lightbox list={show} at={lb} onClose={() => setLb(null)} />}
+  </article>
+})
+function Photos({ d: { products = [], shops = [] }, reload, say }) {
+  const [f, setF] = useState('all'), [busy, setBusy] = useState(''), [done, setDone] = useState(() => new Set()), [all, setAll] = useState(false), [lim, setLim] = useState(12)
   const sn = useMemo(() => Object.fromEntries(shops.map(s => [s.id, s])), [shops])
   const items = useMemo(() => {
     const q = photoQueue(products, shops)
     return [
-      ...q.shops.map(s => ({ k: 's' + s.id, kind: 'shop', id: s.id, title: s.name, sub: 'New shop picture', live: true, at: s.photo_sent_at, next: [s.pending_logo_url && ['New logo', s.pending_logo_url], s.pending_cover_url && ['New cover', s.pending_cover_url]].filter(Boolean), now: [s.logo_url && ['Current logo', s.logo_url], s.cover_url && ['Current cover', s.cover_url]].filter(Boolean) })),
-      ...q.prods.map(p => ({ k: 'p' + p.id, kind: 'product', id: p.id, title: p.name, sub: (sn[p.shop_id]?.name || 'Merchant') + ' · ' + taka(p.price), live: !!p.image_url, at: p.photo_sent_at, next: pendImgs(p).map((u, i) => [i ? 'Photo ' + (i + 1) : 'Cover', u]), now: liveImgs(p).map((u, i) => [i ? 'Photo ' + (i + 1) : 'Cover', u]) })),
+      ...q.shops.map(s => { const next = [s.pending_logo_url && ['New logo', s.pending_logo_url], s.pending_cover_url && ['New cover', s.pending_cover_url]].filter(Boolean); return { k: 's' + s.id, kind: 'shop', id: s.id, row: s, title: s.name, shop: s.name, logo: okImg(s.logo_url), sub: 'Shop logo / cover', tag: 'Shop picture', cls: 's2', at: s.photo_sent_at, next: next.length ? next : [s.logo_url && ['Logo', s.logo_url], s.cover_url && ['Cover', s.cover_url]].filter(Boolean), now: [s.logo_url && ['Current logo', s.logo_url], s.cover_url && ['Current cover', s.cover_url]].filter(Boolean) } }),
+      ...q.prods.map(p => { const pend = pendImgs(p), sh = sn[p.shop_id], isNew = !p.image_url, nx = (pend.length ? pend : liveImgs(p)).map((u, i) => [i ? 'Photo ' + (i + 1) : 'Cover', u]); return { k: 'p' + p.id, kind: isNew ? 'new' : 'upd', id: p.id, row: p, title: p.name, shop: sh?.name || 'Merchant', logo: okImg(sh?.logo_url), sub: (sh?.name || 'Merchant') + ' · ' + taka(p.price), tag: isNew ? 'New product · hidden until approved' : 'Replacing live photos', cls: isNew ? 's1' : 's2', at: p.photo_sent_at || p.created_at, next: nx, now: pend.length ? liveImgs(p).map((u, i) => [i ? 'Photo ' + (i + 1) : 'Cover', u]) : [] } }),
     ].filter(x => !done.has(x.k)).sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0))
   }, [products, shops, sn, done])
-  const review = async (it, ok, note) => {
-    if (busy) return
-    if (!ok && !String(note || '').trim()) return say('Tell the seller why, so they can fix it')
-    setBusy(it.k)
-    const { error } = it.kind === 'shop'
-      ? await sb.rpc('admin_review_shop_photos', { p_shop: it.id, p_ok: ok, p_note: ok ? null : note.trim() })
-      : await sb.rpc('admin_review_product_photos', { p_product: String(it.id), p_ok: ok, p_note: ok ? null : note.trim() })
-    setBusy('')
-    if (error) return say(photoErr(error.message))
-    setDone(d => new Set(d).add(it.k)); setRej(null) // gone from the queue at once
-    say(ok ? (it.kind === 'shop' ? 'Approved. The new shop picture is live.' : it.live ? 'Approved. The new photos are live.' : 'Approved. The product is live in the store.') : 'Not approved. The seller was told why.')
-    reload()
+  const cnt = useMemo(() => ({ all: items.length, new: items.filter(x => x.kind === 'new').length, upd: items.filter(x => x.kind === 'upd').length, shop: items.filter(x => x.kind === 'shop').length }), [items])
+  const list = useMemo(() => items.filter(x => f === 'all' || x.kind === f), [items, f])
+  const bz = useRef(false)
+  const decide = useCallback(async (it, ok, note, quiet) => {
+    if (bz.current && !quiet) return false
+    if (!quiet) { bz.current = true; setBusy(it.k) }
+    let r; try { r = await decidePhotos(it, ok, note) } catch (e) { r = { error: e } }
+    if (!quiet) { bz.current = false; setBusy('') }
+    if (r.error) { say(photoErr(r.error.message || String(r.error))); return false }
+    setDone(s => new Set(s).add(it.k))
+    if (!quiet) { say(ok ? (it.kind === 'shop' ? 'Approved. The new shop picture is live.' : it.kind === 'new' ? `Approved. “${it.title}” is live in the store.` : 'Approved. The new photos are live.') : 'Not approved. The seller was told why.'); reload() }
+    return true
+  }, [reload, say])
+  const approveAll = async () => {
+    if (!window.confirm(`Approve all ${list.length} in this list? Only do this after you have looked at every photo.`)) return
+    setAll(true); let n = 0
+    for (const it of list) if (await decide(it, true, '', true)) n++
+    setAll(false); say(`Approved ${n} of ${list.length}.`); reload()
   }
-  if (!items.length) return null
-  return <section className="cd prv" aria-label="Photos to review">
-    <div className="rh"><h2>Photos to review <span className="pl s1">{items.length}</span></h2></div>
-    <p className="mut">Sellers' new photos stay out of the store until you approve them. Check for phone numbers, links, other brands' watermarks and anything not allowed.</p>
-    {items.slice(0, lim).map(it => <article className="prv-c" key={it.k}>
-      <div className="prv-h"><span className="g1"><b>{it.title}</b><small>{it.sub} · sent {it.at ? ago(it.at) : 'recently'}</small></span><span className={'pl ' + (it.kind === 'shop' || it.live ? 's2' : 's1')}>{it.kind === 'shop' ? 'Shop picture' : it.live ? 'Replacing live photos' : 'New product · hidden until approved'}</span></div>
-      <Shots list={it.next} />
-      {it.now.length > 0 && <details className="prv-old"><summary>Now in the store</summary><Shots list={it.now} /></details>}
-      {rej?.k === it.k ? <div className="rsn"><b>Why are these not approved?</b><textarea className="in" rows="2" autoFocus maxLength={300} placeholder="The seller sees this and can upload new photos" value={rej.t} onChange={e => setRej({ k: it.k, t: e.target.value })} />
-        <div className="rq">{PREJ.map(r => <button key={r} type="button" onClick={() => setRej({ k: it.k, t: r + '.' })}>{r}</button>)}</div>
-        <div className="acts"><button className="bt d sm" disabled={!!busy} onClick={() => review(it, false, rej.t)}>{busy === it.k ? 'Saving…' : 'Confirm: not approved'}</button><button className="bt g sm" onClick={() => setRej(null)}>Cancel</button></div></div>
-        : <div className="acts"><button className="bt sm" disabled={!!busy} onClick={() => review(it, true)}>{busy === it.k ? 'Saving…' : '✓ Approve'}</button><button className="bt g sm" disabled={!!busy} onClick={() => setRej({ k: it.k, t: '' })}>Reject</button></div>}
-    </article>)}
-    {items.length > lim && <button className="bt g sm" onClick={() => setLim(l => l + 6)}>Show {Math.min(6, items.length - lim)} more · {items.length - lim} left</button>}
-  </section>
+  const stats = [['new', 'New products', 'products'], ['upd', 'Photo updates', 'hero'], ['shop', 'Shop pictures', 'shops']]
+  return <div className="pg php">
+    <section className="php-hero">
+      <div className="php-h1"><small>Photo review</small><h2><em><Count to={cnt.all} /></em> {cnt.all === 1 ? 'picture set' : 'picture sets'} waiting</h2><p>Sellers’ new photos stay out of the store until you approve them. Look for phone numbers, links, watermarks and anything not allowed.</p></div>
+      <div className="php-st">{stats.map(([k, l, ic]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(f === k ? 'all' : k)}><span><Ic n={ic} s={18} /></span><b><Count to={cnt[k]} /></b><small>{l}</small></button>)}</div>
+    </section>
+    {items.length > 0 && <div className="php-bar"><div className="php-seg" role="tablist" aria-label="Filter">{PF.map(([k, l]) => <button key={k} role="tab" aria-selected={f === k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{l}<em>{cnt[k]}</em></button>)}</div>
+      {list.length > 1 && <button className="bt g sm" disabled={all || !!busy} onClick={approveAll}><Ic n="check" s={16} />{all ? 'Approving…' : `Approve all ${list.length}`}</button>}</div>}
+    {!list.length ? <div className="php-empty"><span><Ic n="check" s={40} /></span><b>{items.length ? 'Nothing in this list' : 'All caught up'}</b><p className="mut">{items.length ? 'Pick another filter above.' : 'When a seller adds or changes photos, they show up here right away. You also get a notification.'}</p>{!items.length && <button className="bt g sm" onClick={() => reload()}><Ic n="refresh" s={16} />Check again</button>}</div>
+      : <div className="php-g">{list.slice(0, lim).map(it => <PhotoCard key={it.k} it={it} busy={busy} onDecide={decide} />)}</div>}
+    {list.length > lim && <button className="bt g" onClick={() => setLim(l => l + 12)}>Show more · {list.length - lim} left</button>}
+  </div>
+}
+// small link on the Merchants page
+function PhotoBanner({ n, go }) {
+  if (!n) return null
+  return <button className="mq" onClick={() => go('photos')}><span className="mq-i"><Ic n="photos" s={22} /></span><span className="g1"><b>{n} seller photo{n === 1 ? '' : 's'} to review</b><small>Open Photo review to approve or reject them</small></span><Ic n="chev" s={18} /></button>
 }
 
 const ShopCard = memo(function ShopCard({ s, n, onOpen, onVerify }) {
@@ -951,7 +1017,7 @@ async function saveShopStatus(s, status, reason) {
   return { row: q.data[0] }
 }
 
-function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, ops = OPS0 }, reload, say, setRow }) {
+function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, ops = OPS0 }, reload, say, setRow, go }) {
   const [f, setF] = useState(() => shops.some(s => s.status === 'pending') ? 'pending' : ''), [q, setQ] = useState(''), [sel, setSel] = useState(null), [busy, setBusy] = useState(false), [rej, setRej] = useState(null), [doc, setDoc] = useState(null), bz = useRef(false)
   const dq = useDeferredValue(q)
   useEffect(() => { setRej(null); setDoc(null) }, [sel])
@@ -998,7 +1064,7 @@ function Shops({ d: { shops = [], products, orders, shopsErr, ho = [], hoErr, op
     : cur.status === 'rejected' ? <><button className="bt" disabled={busy} onClick={() => verify(cur)}>✓ Verify anyway</button></>
     : <button className="bt" disabled={busy} onClick={() => verify(cur)}>Reinstate shop</button>
   return <div className="pg">
-    <PhotoReview products={products} shops={shops} reload={reload} say={say} />
+    <PhotoBanner n={photoCount(products, shops)} go={go} />
     <SellerOps ops={ops} say={say} reload={reload} hoErr={hoErr} />
     <div className="ob">{SHOP_TABS.map(([k, l, ic, s]) => <button key={k} className={'s' + s + (f === k ? ' on' : '')} aria-pressed={f === k} onClick={() => setF(f === k ? '' : k)}><span className="oi"><Ic n={ic} s={16} /></span><small>{l}</small><b><Count to={cnt[k]} /></b></button>)}</div>
     <div className="tl"><label className="sr"><Ic n="search" s={18} /><input className="in" type="search" inputMode="search" enterKeyHint="search" placeholder="Search shop, phone, city" aria-label="Search merchants" value={q} onChange={e => setQ(e.target.value)} /></label></div>
@@ -1503,4 +1569,4 @@ function Hero({ say, d }) {
 }
 
 // Memoised tab screens: a screen redraws only when its own data or handlers change (not on every toast, notification or bell update)
-const V = { Dash: memo(Dash), Orders: memo(Orders), Returns: memo(Returns), Wish: memo(Wish), Products: memo(Products), Cats: memo(Cats), Notify: memo(Notify), Promos: memo(Promos), Shops: memo(Shops), Riders: memo(Riders), Hero: memo(Hero) }
+const V = { Dash: memo(Dash), Orders: memo(Orders), Returns: memo(Returns), Wish: memo(Wish), Products: memo(Products), Cats: memo(Cats), Notify: memo(Notify), Promos: memo(Promos), Shops: memo(Shops), Riders: memo(Riders), Hero: memo(Hero), Photos: memo(Photos) }

@@ -3726,8 +3726,4 @@ html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
 }
 @media(prefers-reduced-motion:reduce){nav.nav.lq .nv-pill button,nav.nav.lq .nv-pill button span,nav.nav.lq .nv-fab,nav.nav.lq .nv-blob{transition:none!important}nav.nav.lq .nv-pill button.on .nl{animation:none}}
 html.lite .nv-blob{transition-duration:.22s,.22s,0s,.15s}
-<<<<<<< Updated upstream
 `
-=======
-`
->>>>>>> Stashed changes
