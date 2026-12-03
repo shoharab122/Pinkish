@@ -3665,42 +3665,46 @@ html.lite .scr.hm2.scd .hm-bar::before{background:#fff}
 @media(hover:hover){.wx-alt button:hover{background:#fff}}
 .wx-alt button:focus-visible{outline:3px solid #f0572266;outline-offset:3px}
 
-/* ---------- phone tab bar: floating white pill + round search button (Dec 2026) ----------
-   Selectors start with nav.nav.lq so they win over the older nav layers above. */
+/* ---------- phone tab bar: compact floating pill + round search button (Dec 2026, slim) ----------
+   Selectors start with nav.nav.lq so they win over the older nav layers above.
+   Total height ≈ 62px + safe area (was ≈ 84px). Only transform/opacity animate, nothing blurs. */
 .nv-pill{display:contents}
 @media(min-width:900px){nav.nav .nv-fab{display:none!important}}
 @media(max-width:899px){
-  nav.nav.lq{display:flex;flex-direction:row;align-items:center;gap:12px;margin:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(#fbf3ef00,#ffffffee 45%);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:space-between}
+  nav.nav.lq{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:6px 12px calc(6px + env(safe-area-inset-bottom));border:0;border-radius:0;background:linear-gradient(#fbf3ef00,#ffffffee 40%);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:space-between;contain:layout style}
   html.lite nav.nav.lq{background:#fff}
   nav.nav.lq.hide-m{display:none}
   nav.nav.lq .nv-blob{display:none!important}
-  nav.nav.lq .nv-pill{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:2px;padding:6px;border-radius:999px;background:#fff;border:1px solid #f1e7e1;box-shadow:inset 0 1px 0 #fff,0 16px 34px -14px #7c2d1259,0 3px 10px -4px #7c2d1220}
-  nav.nav.lq .nv-pill button{flex:1 1 0;min-width:40px;min-height:50px;height:50px;margin:0;padding:0;gap:8px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:0;color:#9a8e86;background:none;box-shadow:none;overflow:visible;transform:none;transition:flex-grow .4s var(--spring,ease),background .25s,color .25s}
+  nav.nav.lq .nv-pill{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:0;padding:4px;border-radius:999px;background:#fff;border:1px solid #f1e7e1;box-shadow:0 10px 24px -12px #7c2d124d,0 2px 6px -3px #7c2d1220}
+  nav.nav.lq .nv-pill button{flex:1 1 0;min-width:36px;min-height:42px;height:42px;margin:0;padding:0;gap:6px;border-radius:999px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:0;color:#9a8e86;background:none;box-shadow:none;overflow:visible;transform:none;transition:background .2s,color .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   nav.nav.lq .nv-pill button::before,nav.nav.lq .nv-pill button::after{display:none!important}
-  nav.nav.lq .nv-pill button span{width:24px;height:24px;display:grid;place-items:center;animation:none;transform:none;filter:none;opacity:1;flex:none}
-  nav.nav.lq .nv-pill .ico{width:23px;height:23px;stroke-width:1.9}
-  nav.nav.lq .nv-pill button.on{flex:0 0 auto;padding:0 16px 0 13px;gap:7px;justify-content:center;background:#fff0e6;color:#d9480f;box-shadow:inset 0 0 0 1px #ffe2d2}
+  nav.nav.lq .nv-pill button span{width:21px;height:21px;display:grid;place-items:center;animation:none;transform:none;filter:none;opacity:1;flex:none}
+  nav.nav.lq .nv-pill .ico{width:21px;height:21px;stroke-width:1.9}
+  nav.nav.lq .nv-pill button.on{flex:0 0 auto;padding:0 12px 0 10px;gap:6px;justify-content:center;background:#fff0e6;color:#d9480f;box-shadow:inset 0 0 0 1px #ffe2d2}
   nav.nav.lq .nv-pill .nl{display:none}
-  nav.nav.lq .nv-pill button.on .nl{display:inline-block;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.1px;color:#7c2d12;white-space:nowrap;overflow:visible;text-overflow:clip;animation:nlIn .35s var(--out,ease) both}
+  nav.nav.lq .nv-pill button.on .nl{display:inline-block;min-width:0;font-size:12.5px;font-weight:700;letter-spacing:-.1px;color:#7c2d12;white-space:nowrap;overflow:visible;text-overflow:clip;animation:nlIn .3s var(--out,ease) both}
   nav.nav.lq .nv-pill button.on .nl[data-short]{font-size:0}
-  nav.nav.lq .nv-pill button.on .nl[data-short]::after{content:attr(data-short);font-size:13.5px}
+  nav.nav.lq .nv-pill button.on .nl[data-short]::after{content:attr(data-short);font-size:12.5px}
   nav.nav.lq .nv-pill button:active{transform:scale(.93)}
   nav.nav.lq .nv-pill .rp,nav.nav.lq .nv-fab .rp{display:none!important}
   @media(hover:hover){nav.nav.lq .nv-pill button:not(.on):hover{color:#d9480f}}
-  nav.nav.lq .nv-pill em{position:absolute;top:5px;right:auto;left:calc(50% + 3px);z-index:2;margin:0;min-width:17px;height:17px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:800;line-height:1;background:linear-gradient(135deg,#ff6b3d,#f05722);color:#fff;box-shadow:0 0 0 2px #fff;animation:none}
-  nav.nav.lq .nv-pill button.on em{left:26px;top:6px}
+  nav.nav.lq .nv-pill em{position:absolute;top:3px;right:auto;left:calc(50% + 2px);z-index:2;margin:0;min-width:15px;height:15px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800;line-height:1;background:linear-gradient(135deg,#ff6b3d,#f05722);color:#fff;box-shadow:0 0 0 2px #fff;animation:none}
+  nav.nav.lq .nv-pill button.on em{left:20px;top:3px}
   nav.nav.lq .nv-pill button:focus-visible,nav.nav.lq .nv-fab:focus-visible{outline:3px solid #f0572266;outline-offset:2px}
-  nav.nav.lq .nv-fab{flex:0 0 62px;display:grid;place-items:center;width:62px;height:62px;min-height:0;margin:0;border-radius:50%;border:3px solid #fff;padding:0;cursor:pointer;font-size:0;color:#fff;background:radial-gradient(120% 120% at 30% 20%,#ff8a4c 0,#f05722 48%,#c2410c 100%);box-shadow:0 14px 28px -10px #d9480fcc,0 4px 10px -4px #c2410c66,inset 0 2px 0 #ffffff55;transition:transform .3s var(--spring,ease);-webkit-tap-highlight-color:transparent}
+  nav.nav.lq .nv-fab{flex:0 0 50px;display:grid;place-items:center;width:50px;height:50px;min-height:0;margin:0;border-radius:50%;border:2px solid #fff;padding:0;cursor:pointer;font-size:0;color:#fff;background:radial-gradient(120% 120% at 30% 20%,#ff8a4c 0,#f05722 48%,#c2410c 100%);box-shadow:0 10px 20px -8px #d9480fcc,inset 0 2px 0 #ffffff55;transition:transform .25s var(--spring,ease);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   nav.nav.lq .nv-fab::before,nav.nav.lq .nv-fab::after{display:none!important}
-  nav.nav.lq .nv-fab .ico{width:25px;height:25px;stroke-width:2.2;color:#fff}
+  nav.nav.lq .nv-fab .ico{width:21px;height:21px;stroke-width:2.2;color:#fff}
   nav.nav.lq .nv-fab:active{transform:scale(.9)}
+  .toast{bottom:calc(74px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){
-  nav.nav.lq{gap:8px;padding-inline:10px}
-  nav.nav.lq .nv-pill button.on{padding:0 12px 0 10px}
-  nav.nav.lq .nv-pill button.on .nl,nav.nav.lq .nv-pill button.on .nl[data-short]::after{font-size:12.5px}
-  nav.nav.lq .nv-pill button{min-width:36px}
-  nav.nav.lq .nv-fab{flex-basis:56px;width:56px;height:56px}
+  nav.nav.lq{gap:6px;padding-inline:8px}
+  nav.nav.lq .nv-pill button.on{padding:0 10px 0 8px;gap:5px}
+  nav.nav.lq .nv-pill button.on .nl,nav.nav.lq .nv-pill button.on .nl[data-short]::after{font-size:11.5px}
+  nav.nav.lq .nv-pill button{min-width:32px;height:40px;min-height:40px}
+  nav.nav.lq .nv-pill .ico,nav.nav.lq .nv-pill button span{width:20px;height:20px}
+  nav.nav.lq .nv-fab{flex-basis:46px;width:46px;height:46px}
+  nav.nav.lq .nv-fab .ico{width:20px;height:20px}
 }
 @media(prefers-reduced-motion:reduce){nav.nav.lq .nv-pill button,nav.nav.lq .nv-fab{transition:none}nav.nav.lq .nv-pill button.on .nl{animation:none}}
 `
